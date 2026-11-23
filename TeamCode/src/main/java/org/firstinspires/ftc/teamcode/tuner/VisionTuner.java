@@ -109,33 +109,20 @@ public class VisionTuner extends OpMode {
 
         follower.update();
 
-            vision.update(follower.pose().heading());
+        if (gamepad1.rightBumperWasPressed()) setAlliance(true);
+        if (gamepad1.leftBumperWasPressed()) setAlliance(false);
+        if (gamepad1.startWasPressed()) isRobotCentric = !isRobotCentric;
+        if (gamepad1.backWasPressed()) follower.setPose(spotPose());
+        if (gamepad1.aWasPressed()) {
+            if (writer == null) startRecording();
+            else stopRecording();
+        }
 
-            Pose odo = follower.pose();
-            //Position raw = vision.getLastRawPosition();
-            Vision.VisionResult fixed = vision.getResult();
-
-            /*
-            if (isCapturing && raw != null && vision.getLastRawFrameStamp() != lastLoggedFrame) {
-                lastLoggedFrame = vision.getLastRawFrameStamp();
         handleDrive();
 
-                RobotLog.d("VisionTuner: " + odo.x() + ", " + odo.y() + ", "
-                        + raw.x + ", " + raw.y + ", " + raw.z + ", "
-                        + (raw.x - odo.x()) + ", " + (raw.y - odo.y()) + ", " + (raw.z - 0));
-                rowsLogged++;
-            }
-            */
-
-            telemetryM.addLine("right bumper: BLUE, left bumper: RED");
-            telemetryM.addLine("start: toggle capture");
-            telemetryM.addData("side", mode);
-            telemetryM.addData("capturing", isCapturing);
-            telemetryM.addData("rows logged", rowsLogged);
-            telemetryM.addData("odo pos", odo.toString());
-            //if (raw != null) telemetryM.addData("raw pos", raw.toString());
-            telemetryM.addData("fixed pos", fixed == null ? "rejected / no frame" : fixed.pose().toString());
-            telemetryM.addData("last hive state", vision.getLastHiveState());
+        Pose odo = follower.pose();
+        Vision.VisionResult fixed = vision.update(odo.heading());
+        recordFrame(odo, fixed);
 
         scheduler.update(loopTimer.nanoseconds());
 
