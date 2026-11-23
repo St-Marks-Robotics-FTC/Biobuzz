@@ -129,13 +129,6 @@ public abstract class BozoTeleOp extends OpMode {
                 drive.driveFieldCentric(forward * flipControl, strafe * flipControl, turn, fusedPose.heading(), slowModeMultiplier);
             }
         } else {
-            boolean exitTurning = false;
-
-            // under what conditions to exit turning
-            if (Math.abs(fusedPose.heading() - lastTurnPose.heading()) < Tunables.shootHeadingMargin) exitTurning = true;
-            // emergency exit if pose is invalid
-            if (fusedPose == null || fusedPose.equals(new Pose(0, 0, 0))) {
-                exitTurning = true;
             // we're holding so do nothing with drivetrain
             // emergency exit
             if (follower.pose() == null || follower.pose().equals(new Pose(0, 0, 0))) {
@@ -242,18 +235,10 @@ public abstract class BozoTeleOp extends OpMode {
         lastCanScore = canScore;
 
         robot.update();
-
-        if (gamepad1.leftBumperWasPressed() && lastScoringData != null) {
-            // they got rid of follower.turnTo() so we have to make it ourselves.
-            // Use the odometry position for Pedro's hold target, but the fused heading for the goal.
-            // Passing fused x/y here would command a translation equal to the odometry drift.
-            Pose odoPose = follower.pose();
-            startTurn(new Pose(odoPose.x(), odoPose.y(), lastScoringData.angle()));
-        }
     }
 
     private void updateLastScoringData(Pose fusedPose) {
-            lastScoringData = field.getScoringData(fusedPose);
+        lastScoringData = field.getScoringData(fusedPose);
     }
 
     private void updateTelemetry(Pose fusedPose) {

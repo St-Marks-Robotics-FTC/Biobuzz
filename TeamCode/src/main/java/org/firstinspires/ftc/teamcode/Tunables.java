@@ -107,6 +107,33 @@ public class Tunables {
     public static int minTagCount = 2; // minimum amount of tags seen in a frame necessary to update our botpose
     public static double visionPitchCheckTolDeg = 10; // deg, max gap between camera pitch and the pitch the solved HIVE tilt predicts
 
+    // VisionTunerAuto / VisionDataCollector: automatic grid sweep used to fit the camera/hive models
+    public static double visionTunerSpotX = 72;
+    public static double visionTunerSpotY = 72;
+    public static double visionTunerRobotLength = 18; // in
+    public static double visionTunerRobotWidth = 18; // in
+    public static double visionTunerWallMargin = 2; // in, extra clearance kept from field elements
+    public static double visionTunerGridSpacing = 12; // in between sample spots
+    public static double visionTunerHeadingStepDegrees = 45; // degrees between samples at each spot
+    public static int visionTunerSettleMillis = 500; // wait after a move before sampling
+    public static int visionTunerMoveTimeoutMillis = 8000; // give up on a leg/heading after this long
+    public static double visionTunerSpeed = 0.35; // fraction of max path speed while collecting
+    public static double visionTunerHeadingToleranceDegrees = 3;
+    public static double visionTunerPositionTolerance = 1.5; // in
+    public static int visionTunerMinTags = 2; // frames with fewer tags are counted as dropped
+    public static int visionTunerSamplesPerHeading = 5;
+    public static int visionTunerSampleTimeoutMillis = 3000;
+    public static double visionTunerTrueZ = 9; // in, camera height written to the CSV for fit_hive.py
+    // field-element rectangles to keep the collector away from (measure these on the real field)
+    public static double visionTunerObstacleAMinX = 44;
+    public static double visionTunerObstacleAMinY = 54;
+    public static double visionTunerObstacleAMaxX = 100;
+    public static double visionTunerObstacleAMaxY = 62;
+    public static double visionTunerObstacleBMinX = 44;
+    public static double visionTunerObstacleBMinY = 83;
+    public static double visionTunerObstacleBMaxX = 100;
+    public static double visionTunerObstacleBMaxY = 91;
+
     /** field tunables (used in Field.java) **/
 
     // auto RPM
