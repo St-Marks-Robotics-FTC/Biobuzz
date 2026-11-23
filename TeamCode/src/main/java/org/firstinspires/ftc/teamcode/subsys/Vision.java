@@ -83,6 +83,9 @@ public class Vision {
     private VisionResult lastResult;
     private int jumpRejects = 0;
     private double lastPitchErrorDeg = Double.NaN; // pitch reality-check error of the last frame that reached the check
+    private LLResult lastProcessedResult; // the exact Limelight frame the last update() call looked at
+    private String lastRejectReason = "none"; // why the last update() call returned null ("accepted" if it didn't)
+    private double lastHiveTiltDeg = Double.NaN; // solved HIVE tilt of the last frame that got that far
 
     private final Timer staleTimer; // how stale lastBotPose is
 
@@ -136,17 +139,20 @@ public class Vision {
          *               horizontal
          */
         LLResult result = limelight.getLatestResult();
+        lastProcessedResult = result;
+        lastPitchErrorDeg = Double.NaN; // only valid for frames that reach the pitch check
+        lastHiveTiltDeg = Double.NaN;
 
-        if (!isReasonable(result)) return null;
+        if (!isReasonable(result)) return reject("no valid result");
 
         // Only process each picture once. Mark it seen even if it is later rejected, otherwise
         // a bad frame would be counted as a new rejection every loop.
-        if (!isNewFrame(result)) return null;
+        if (!isNewFrame(result)) return reject("duplicate frame");
 
-        if (result.getBotposeTagCount() < Tunables.minTagCount) return null;
+        if (result.getBotposeTagCount() < Tunables.minTagCount) return reject("too few tags");
 
         Pose3D botpose3D = result.getBotpose();
-        if (botpose3D == null) return null;
+        if (botpose3D == null) return reject("no botpose");
 
         Position botpose = botpose3D.getPosition().toUnit(DistanceUnit.INCH);
         boolean isRed = getPipeline() == Pipeline.RED;
@@ -163,7 +169,7 @@ public class Vision {
 
         double dToHive = Math.sqrt(Math.pow(relativeY, 2) + Math.pow(relativeZ, 2));
 
-        if (dToHive < pivotHeight) return null; // impossible state -> reject data
+        if (dToHive < pivotHeight) return reject("closer to hinge than floor allows"); // impossible state -> reject data
 
         double horizontalSquared = dToHive * dToHive - pivotHeight * pivotHeight;
 
@@ -173,6 +179,7 @@ public class Vision {
         double trueAngle = Math.atan2(-pivotHeight, trueRelativeY);
 
         double hiveTilt = AngleUnit.normalizeRadians(trueAngle - reportedAngle);
+        lastHiveTiltDeg = Math.toDegrees(hiveTilt);
 
         HiveState hiveState;
         if (-HIVE_MAX_TILT < hiveTilt && hiveTilt < 0) {
@@ -180,7 +187,7 @@ public class Vision {
         } else if (0 < hiveTilt && hiveTilt < HIVE_MAX_TILT) {
             hiveState = HiveState.SCORING_UP;
         } else {
-            return null; // hive is at an impossible tilt
+            return reject("hive tilt out of range"); // hive is at an impossible tilt
         }
 
         // the tilt we just solved from position also predicts the camera's own pitch.
@@ -189,7 +196,7 @@ public class Vision {
         double rawPitch = botpose3D.getOrientation().getPitch(AngleUnit.RADIANS);
         double predictedPitch = predictedFlatRobotPitch(-hiveTilt, rawYaw);
         lastPitchErrorDeg = Math.toDegrees(Math.abs(AngleUnit.normalizeRadians(rawPitch - predictedPitch)));
-        if (lastPitchErrorDeg > Tunables.visionPitchCheckTolDeg) return null;
+        if (lastPitchErrorDeg > Tunables.visionPitchCheckTolDeg) return reject("pitch check failed");
 
         double realY = pivotY + trueRelativeY;
 
@@ -209,10 +216,11 @@ public class Vision {
             double seconds = staleTimer.get(TimeUnit.MILLISECONDS) / 1000.0;
             double maxTravel = Tunables.visionMaxSpeed * seconds + Tunables.visionJumpMargin;
             if (Math.hypot(newX - lastBotPose.x(), newY - lastBotPose.y()) > maxTravel) {
-                if (++jumpRejects < Tunables.visionJumpRejectsBeforeReset) return null;
+                if (++jumpRejects < Tunables.visionJumpRejectsBeforeReset) return reject("jump gate");
             }
         }
         jumpRejects = 0;
+        lastRejectReason = "accepted";
 
         lastHiveState = hiveState;
         lastBotPose = new Pose(newX, newY);
@@ -262,6 +270,26 @@ public class Vision {
 
     public double getLastPitchErrorDeg() {
         return lastPitchErrorDeg;
+    }
+
+    /** The exact Limelight frame the last update() looked at (may be null, may be a duplicate or rejected frame). */
+    public LLResult getLastProcessedResult() {
+        return lastProcessedResult;
+    }
+
+    /** "accepted", or the reason the last update() returned null. */
+    public String getLastRejectReason() {
+        return lastRejectReason;
+    }
+
+    /** Solved HIVE tilt (deg) of the last processed frame; NaN if it was rejected before the tilt was solved. */
+    public double getLastHiveTiltDeg() {
+        return lastHiveTiltDeg;
+    }
+
+    private VisionResult reject(String reason) {
+        lastRejectReason = reason;
+        return null;
     }
 
     static double predictedFlatRobotPitch(double phi, double yaw) {
