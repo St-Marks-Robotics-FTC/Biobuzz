@@ -193,18 +193,6 @@ public class StepsTest {
         assertEquals(1, c.cancels);
     }
 
-    // If this fails: withCancel stops hardware without cancelling the wrapped step, or never runs the action
-    @Test
-    public void withCancelRunsActionAndCancelsInner() {
-        Cancellable c = new Cancellable();
-        AtomicLong ran = new AtomicLong();
-        Sequencer s = run(Steps.withCancel(c, ran::incrementAndGet));
-        s.update();
-        s.abort();
-        assertEquals(1, c.cancels);
-        assertEquals(1, ran.get());
-    }
-
     // If this fails: forgetting start() silently does nothing instead of crashing
     @Test
     public void updateBeforeStartThrows() {

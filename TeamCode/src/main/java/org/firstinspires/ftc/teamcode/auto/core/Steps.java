@@ -29,11 +29,6 @@ public final class Steps {
         return new Parallel(label, steps);
     }
 
-    /** Same as {@code step}, but cancelling it also runs {@code onCancel} (e.g. stop the hardware it started). **/
-    public static Step withCancel(Step step, Runnable onCancel) {
-        return new WithCancel(step, onCancel);
-    }
-
     /** Picks an arm when the branch starts (not when built) and runs it. {@code label} is the question asked. **/
     public static Step branch(String label, BooleanSupplier condition, Step whenTrue, Step whenFalse) {
         return new Branch(label, condition, whenTrue, whenFalse);
@@ -302,25 +297,5 @@ public final class Steps {
                 inner.describe(out, indent + "  ");
             }
         }
-    }
-
-    /** Runs {@code inner} unchanged; if it is cancelled, cancels it and then runs {@code onCancel}. **/
-    private static final class WithCancel implements Step {
-        private final Step inner;
-        private final Runnable onCancel;
-
-        WithCancel(Step inner, Runnable onCancel) {
-            if (inner == null || onCancel == null) throw new IllegalArgumentException("withCancel needs a step and an action");
-            this.inner = inner;
-            this.onCancel = onCancel;
-        }
-
-        @Override public String label() { return inner.label(); }
-        @Override public String activeName() { return inner.activeName(); }
-        @Override public void start() { inner.start(); }
-        @Override public boolean update() { return inner.update(); }
-        @Override public boolean completesOnStart() { return inner.completesOnStart(); }
-        @Override public void cancel() { inner.cancel(); onCancel.run(); }
-        @Override public void describe(List<String> out, String indent) { inner.describe(out, indent); }
     }
 }

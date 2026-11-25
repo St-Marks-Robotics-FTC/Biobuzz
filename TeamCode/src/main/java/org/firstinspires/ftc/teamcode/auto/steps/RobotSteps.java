@@ -4,8 +4,6 @@ import static org.firstinspires.ftc.teamcode.auto.core.Steps.instant;
 import static org.firstinspires.ftc.teamcode.auto.core.Steps.sequence;
 import static org.firstinspires.ftc.teamcode.auto.core.Steps.timeout;
 import static org.firstinspires.ftc.teamcode.auto.core.Steps.waitMillis;
-import static org.firstinspires.ftc.teamcode.auto.core.Steps.withCancel;
-import static org.firstinspires.ftc.teamcode.auto.core.Steps.waitUntil;
 
 import com.pedropathing.paths.Path;
 
@@ -43,11 +41,7 @@ public final class RobotSteps {
 
     /** Waits for flywheel speed, launches, done when the launch ends. **/
     public Step shoot() {
-        return withCancel(sequence("shoot",
-                waitUntil("wait for flywheel", ctx::isFlywheelWithinMargin), // never feed balls below speed
-                instant("launch", robot.pollenLaunch::startLaunch),
-                waitUntil("feeding", () -> !robot.pollenLaunch.isLaunching())),
-                robot.pollenLaunch::stopLaunch); // abandoned mid-feed: close the transfer, end the launch
+        return new ShootStep(ctx);
     }
 
     /** Lowers the flower arm. **/
@@ -115,5 +109,28 @@ public final class RobotSteps {
         @Override public void start() { ctx.follower.follow(path); }
         @Override public boolean update() { return !ctx.follower.isBusy(); }
         @Override public void cancel() { ctx.follower.stop(); }
+    }
+
+    /** Waits for flywheel speed, starts the launch once, finishes when it ends. Cancelled mid-feed it ends the launch. **/
+    private static final class ShootStep implements Step {
+        private final AutoContext ctx;
+        private boolean launched;
+
+        ShootStep(AutoContext ctx) { this.ctx = ctx; }
+
+        @Override public String label() { return "shoot"; }
+        @Override public void start() { launched = false; }
+
+        @Override public boolean update() {
+            if (!launched) {
+                if (!ctx.isFlywheelWithinMargin()) return false; // never feed balls below speed
+                ctx.robot.pollenLaunch.startLaunch();
+                launched = true;
+                return false;
+            }
+            return !ctx.robot.pollenLaunch.isLaunching();
+        }
+
+        @Override public void cancel() { ctx.robot.pollenLaunch.stopLaunch(); }
     }
 }
