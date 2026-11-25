@@ -135,6 +135,76 @@ public class StepsTest {
         assertEquals("", s.currentName());
     }
 
+
+    /** a step that finishes after {@code finishAfter} updates (0 = never) and counts how often it is cancelled **/
+    private final class Cancellable implements Step {
+        int cancels, finishAfter, updates;
+        @Override public String label() { return "c"; }
+        @Override public void start() {}
+        @Override public boolean update() { return finishAfter > 0 && ++updates >= finishAfter; }
+        @Override public void cancel() { cancels++; }
+    }
+
+    // If this fails: a timed-out drive/shoot keeps running its hardware into the next step
+    @Test
+    public void timeoutCancelsAnUnfinishedInnerStepExactlyOnce() {
+        Cancellable c = new Cancellable();
+        Sequencer s = run(timeout(now::get, () -> 50, c));
+        s.update();
+        now.set(50);
+        s.update();
+        s.update();
+        assertEquals(1, c.cancels);
+    }
+
+    // If this fails: finished steps get cancelled, e.g. stopping a flywheel that just completed its job
+    @Test
+    public void timeoutDoesNotCancelAnInnerStepThatFinished() {
+        Cancellable done = new Cancellable();
+        done.finishAfter = 1;
+        Sequencer s = run(timeout(now::get, () -> 50, done));
+        s.update(); s.update();
+        now.set(500);
+        s.update();
+        assertEquals(Sequencer.Status.FINISHED, s.status());
+        assertEquals(0, done.cancels);
+    }
+
+    // If this fails: a timeout around a parallel leaves its unfinished children running
+    @Test
+    public void timeoutAroundParallelCancelsOnlyUnfinishedChildren() {
+        Cancellable stuck = new Cancellable();
+        Cancellable alsoStuck = new Cancellable();
+        Sequencer s = run(timeout(now::get, () -> 50, parallel("p", stuck, new Counting("a", 1), alsoStuck)));
+        s.update(); s.update();
+        now.set(50);
+        s.update();
+        assertEquals(1, stuck.cancels);
+        assertEquals(1, alsoStuck.cancels);
+    }
+
+    // If this fails: the 30 s cutoff aborts the route but leaves the current step's hardware running
+    @Test
+    public void abortCancelsTheStepInsideNestedComposites() {
+        Cancellable c = new Cancellable();
+        Sequencer s = run(sequence(log("x"), sequence(c)));
+        s.update();
+        s.abort();
+        assertEquals(1, c.cancels);
+    }
+
+    // If this fails: withCancel stops hardware without cancelling the wrapped step, or never runs the action
+    @Test
+    public void withCancelRunsActionAndCancelsInner() {
+        Cancellable c = new Cancellable();
+        AtomicLong ran = new AtomicLong();
+        Sequencer s = run(Steps.withCancel(c, ran::incrementAndGet));
+        s.update();
+        s.abort();
+        assertEquals(1, c.cancels);
+        assertEquals(1, ran.get());
+    }
+
     // If this fails: forgetting start() silently does nothing instead of crashing
     @Test
     public void updateBeforeStartThrows() {

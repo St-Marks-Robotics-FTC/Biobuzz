@@ -29,6 +29,11 @@ public final class Steps {
         return new Parallel(label, steps);
     }
 
+    /** Same as {@code step}, but cancelling it also runs {@code onCancel} (e.g. stop the hardware it started). **/
+    public static Step withCancel(Step step, Runnable onCancel) {
+        return new WithCancel(step, onCancel);
+    }
+
     /** Picks an arm when the branch starts (not when built) and runs it. {@code label} is the question asked. **/
     public static Step branch(String label, BooleanSupplier condition, Step whenTrue, Step whenFalse) {
         return new Branch(label, condition, whenTrue, whenFalse);
@@ -107,6 +112,9 @@ public final class Steps {
 
         @Override public boolean completesOnStart() { return inner.status() == Sequencer.Status.FINISHED; }
 
+        /** Cancels the child that is running now; the rest of the sequence never starts. **/
+        @Override public void cancel() { inner.abort(); }
+
         @Override public void describe(List<String> out, String indent) {
             out.add(indent + orDefault(label, "sequence"));
             for (Step child : children) child.describe(out, indent + "  ");
@@ -160,6 +168,10 @@ public final class Steps {
             return true;
         }
 
+        @Override public void cancel() {
+            for (int i = 0; i < children.length; i++) if (!done[i]) children[i].cancel();
+        }
+
         @Override public void describe(List<String> out, String indent) {
             out.add(indent + orDefault(label, "parallel") + " (all at once)");
             for (Step child : children) child.describe(out, indent + "  ");
@@ -196,6 +208,8 @@ public final class Steps {
         }
 
         @Override public boolean completesOnStart() { return chosen.completesOnStart(); }
+
+        @Override public void cancel() { chosen.cancel(); }
 
         @Override public void describe(List<String> out, String indent) {
             out.add(indent + label + "?");
@@ -268,7 +282,14 @@ public final class Steps {
 
         @Override public boolean update() {
             if (inner != null && !innerDone) innerDone = inner.update();
-            return innerDone || clockMillis.getAsLong() - startedAt >= limit;
+            if (innerDone) return true;
+            if (clockMillis.getAsLong() - startedAt < limit) return false;
+            if (inner != null) inner.cancel(); // deadline hit while inner still running
+            return true;
+        }
+
+        @Override public void cancel() {
+            if (inner != null && !innerDone) inner.cancel();
         }
 
         @Override public boolean completesOnStart() { return innerDone; }
@@ -281,5 +302,25 @@ public final class Steps {
                 inner.describe(out, indent + "  ");
             }
         }
+    }
+
+    /** Runs {@code inner} unchanged; if it is cancelled, cancels it and then runs {@code onCancel}. **/
+    private static final class WithCancel implements Step {
+        private final Step inner;
+        private final Runnable onCancel;
+
+        WithCancel(Step inner, Runnable onCancel) {
+            if (inner == null || onCancel == null) throw new IllegalArgumentException("withCancel needs a step and an action");
+            this.inner = inner;
+            this.onCancel = onCancel;
+        }
+
+        @Override public String label() { return inner.label(); }
+        @Override public String activeName() { return inner.activeName(); }
+        @Override public void start() { inner.start(); }
+        @Override public boolean update() { return inner.update(); }
+        @Override public boolean completesOnStart() { return inner.completesOnStart(); }
+        @Override public void cancel() { inner.cancel(); onCancel.run(); }
+        @Override public void describe(List<String> out, String indent) { inner.describe(out, indent); }
     }
 }

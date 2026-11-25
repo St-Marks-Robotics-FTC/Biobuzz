@@ -4,6 +4,7 @@ import static org.firstinspires.ftc.teamcode.auto.core.Steps.instant;
 import static org.firstinspires.ftc.teamcode.auto.core.Steps.sequence;
 import static org.firstinspires.ftc.teamcode.auto.core.Steps.timeout;
 import static org.firstinspires.ftc.teamcode.auto.core.Steps.waitMillis;
+import static org.firstinspires.ftc.teamcode.auto.core.Steps.withCancel;
 import static org.firstinspires.ftc.teamcode.auto.core.Steps.waitUntil;
 
 import com.pedropathing.paths.Path;
@@ -42,10 +43,11 @@ public final class RobotSteps {
 
     /** Waits for flywheel speed, launches, done when the launch ends. **/
     public Step shoot() {
-        return sequence("shoot",
+        return withCancel(sequence("shoot",
                 waitUntil("wait for flywheel", ctx::isFlywheelWithinMargin), // never feed balls below speed
                 instant("launch", robot.pollenLaunch::startLaunch),
-                waitUntil("feeding", () -> !robot.pollenLaunch.isLaunching()));
+                waitUntil("feeding", () -> !robot.pollenLaunch.isLaunching())),
+                robot.pollenLaunch::stopLaunch); // abandoned mid-feed: close the transfer, end the launch
     }
 
     /** Lowers the flower arm. **/
@@ -112,5 +114,6 @@ public final class RobotSteps {
         @Override public String label() { return label; }
         @Override public void start() { ctx.follower.follow(path); }
         @Override public boolean update() { return !ctx.follower.isBusy(); }
+        @Override public void cancel() { ctx.follower.stop(); }
     }
 }
