@@ -165,6 +165,32 @@ public class StepsTest {
         assertEquals(1, a.updates);
     }
 
+    // If this fails: a timeout on one parallel child can't release the parallel, so a stuck drive hangs the whole auto
+    @Test
+    public void parallelFinishesWhenATimedChildHitsItsDeadlineAndTheOtherIsDone() {
+        Sequencer s = run(parallel("p",
+                timeout(now::get, () -> 50, waitUntil("never", () -> false)),
+                new Counting("b", 2)));
+        s.update();
+        now.set(49);
+        assertEquals(Sequencer.Status.RUNNING, s.update()); // b finishes here, timed child still waiting
+        assertEquals(Sequencer.Status.RUNNING, s.update());
+        now.set(50);
+        assertEquals(Sequencer.Status.FINISHED, s.update());
+    }
+
+    // If this fails: a timeout around a parallel doesn't abandon it, so one never-ending child blocks the route
+    @Test
+    public void timeoutAroundParallelAbandonsItAtTheDeadline() {
+        Sequencer s = run(sequence(
+                timeout(now::get, () -> 50, parallel("p", new Counting("a", 1), waitUntil("never", () -> false))),
+                log("next")));
+        s.update();
+        now.set(50);
+        assertEquals(Sequencer.Status.FINISHED, s.update()); // deadline loop also runs the trailing instant
+        assertEquals("next", log.get(log.size() - 1));
+    }
+
     // If this fails: waits ignore the clock, or off-by-one at the exact deadline
     @Test
     public void waitMillisFinishesExactlyAtTheDeadline() {
