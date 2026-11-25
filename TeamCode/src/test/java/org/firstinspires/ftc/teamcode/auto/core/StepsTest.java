@@ -156,6 +156,37 @@ public class StepsTest {
         assertEquals(Sequencer.Status.FINISHED, s.update());
     }
 
+    // If this fails: alongside waits for the background (which may never end) or finishes before main
+    @Test
+    public void alongsideFinishesWhenMainDoesEvenIfBackgroundNeverWould() {
+        AtomicLong ticks = new AtomicLong();
+        Sequencer s = run(Steps.alongside("a", new Counting("main", 2), Steps.perLoop("bg", ticks::incrementAndGet)));
+        s.update();
+        assertEquals(Sequencer.Status.RUNNING, s.update());
+        assertEquals(Sequencer.Status.FINISHED, s.update());
+    }
+
+    // If this fails: the background stalls while main runs (turret stops aiming during a drive) or keeps running after main ends
+    @Test
+    public void alongsideUpdatesBackgroundEveryLoopUntilMainFinishes() {
+        AtomicLong ticks = new AtomicLong();
+        Sequencer s = run(sequence(Steps.alongside("a", new Counting("main", 3), Steps.perLoop("bg", ticks::incrementAndGet)), log("after")));
+        s.update(); // start
+        s.update(); s.update(); s.update(); // main finishes on its 3rd update
+        assertEquals(3, ticks.get());
+        s.update();
+        assertEquals(3, ticks.get());
+    }
+
+    // If this fails: a background step that finishes early is updated again, re-issuing its hardware command
+    @Test
+    public void alongsideStopsUpdatingABackgroundThatFinishedEarly() {
+        Counting bg = new Counting("bg", 1);
+        Sequencer s = run(Steps.alongside("a", new Counting("main", 4), bg));
+        for (int i = 0; i < 5; i++) s.update();
+        assertEquals(1, bg.updates);
+    }
+
     // If this fails: a finished parallel child keeps being updated (would re-issue its hardware command)
     @Test
     public void parallelDoesNotUpdateAFinishedChild() {

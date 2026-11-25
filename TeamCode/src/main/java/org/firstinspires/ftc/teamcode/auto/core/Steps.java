@@ -29,6 +29,21 @@ public final class Steps {
         return new Parallel(label, steps);
     }
 
+    /**
+     * Runs {@code main} with {@code background} beside it; finishes when {@code main} does.
+     * {@code background} is updated every loop until then and is simply dropped afterwards (never cancelled),
+     * so follow this with an {@link #instant} that stops whatever it was driving. It may finish early or never.
+     * Children must not share hardware.
+     */
+    public static Step alongside(String label, Step main, Step background) {
+        return new Alongside(label, main, background);
+    }
+
+    /** Runs {@code action} every loop and never finishes; meant as the {@code background} of {@link #alongside}. **/
+    public static Step perLoop(String label, Runnable action) {
+        return new PerLoop(label, action);
+    }
+
     /** Picks an arm when the branch starts (not when built) and runs it. {@code label} is the question asked. **/
     public static Step branch(String label, BooleanSupplier condition, Step whenTrue, Step whenFalse) {
         return new Branch(label, condition, whenTrue, whenFalse);
@@ -204,6 +219,60 @@ public final class Steps {
             out.add(indent + "  no:");
             whenFalse.describe(out, indent + "    ");
         }
+    }
+
+    private static final class Alongside implements Step {
+        private final String label;
+        private final Step main, background;
+        private boolean backgroundDone;
+
+        Alongside(String label, Step main, Step background) {
+            if (main == null || background == null) {
+                throw new IllegalArgumentException("alongside '" + label + "' needs a main and a background step");
+            }
+            this.label = label;
+            this.main = main;
+            this.background = background;
+        }
+
+        @Override public String label() { return label; }
+        @Override public String activeName() { return join(label, main.activeName()); }
+
+        @Override public void start() {
+            background.start();
+            backgroundDone = background.completesOnStart();
+            main.start();
+        }
+
+        @Override public boolean update() {
+            if (!backgroundDone) backgroundDone = background.update();
+            return main.update();
+        }
+
+        @Override public boolean completesOnStart() { return main.completesOnStart(); }
+
+        @Override public void describe(List<String> out, String indent) {
+            out.add(indent + orDefault(label, "alongside"));
+            out.add(indent + "  main:");
+            main.describe(out, indent + "    ");
+            out.add(indent + "  in background:");
+            background.describe(out, indent + "    ");
+        }
+    }
+
+    private static final class PerLoop implements Step {
+        private final String label;
+        private final Runnable action;
+
+        PerLoop(String label, Runnable action) {
+            if (action == null) throw new IllegalArgumentException("perLoop '" + label + "' has no action");
+            this.label = label;
+            this.action = action;
+        }
+
+        @Override public String label() { return label; }
+        @Override public void start() {}
+        @Override public boolean update() { action.run(); return false; }
     }
 
     private static final class Instant implements Step {
