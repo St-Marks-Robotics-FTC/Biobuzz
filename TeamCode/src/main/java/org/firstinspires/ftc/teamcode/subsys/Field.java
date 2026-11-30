@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.subsys;
 import androidx.annotation.NonNull;
 
 import com.bylazar.configurables.annotations.Configurable;
+import com.pedropathing.localization.MotionState;
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.util.Range;
 
@@ -27,6 +28,8 @@ public class Field {
     public static double MAX_SCORING_RELATIVE_Y = 54;
     public static double MIN_SCORING_RELATIVE_Y = 30;
 
+    public static double STATIC_SHOT_DELAY = 0.05;
+
     /** end configurables **/
 
     private boolean isBlueTeam;
@@ -48,7 +51,9 @@ public class Field {
     red:  left x=50 (+2 behind), right x=68 (+2 behind), center x=59 (+3 behind)
      */
 
-    public ScoringData getScoringData(Pose robotPose) {
+    public ScoringData getScoringData(MotionState robotState) {
+        boolean isMoving = Math.sqrt(robotState.velocity().vx + robotState.velocity().vy) > 0.1 * 1/inchesToMeters(1);
+        Pose robotPose = robotState.pose();
         boolean isAudienceUp = (robotPose.y() < 72);
         Goal target = getGoal(isAudienceUp);
         double behindY = isAudienceUp ? 1 : -1; // direction from the robot's side of the goal toward the backboard
@@ -69,6 +74,87 @@ public class Field {
 
         double goalX = aimPost.x();
         double goalY = aimPost.y();
+
+        //Change GOALZ
+        final double turretZ = 0.32717; // calibrated 2-13-26
+        final double goalZ = 0.7874; // calibrated 2-13-26
+
+        // convert from inches to meters
+        double robotXMeters = inchesToMeters(robotX);
+        double robotYMeters = inchesToMeters(robotY);
+
+        double goalXMeters = inchesToMeters(goalX);
+        double goalYMeters = inchesToMeters(goalY);
+
+        final double g = 9.81;
+        final double angle = 75 * Math.PI/180;
+
+        if (!isMoving){
+            double dx = goalXMeters - robotXMeters;
+            double dy = goalYMeters - robotYMeters;
+            double d = Math.hypot(dx, dy);
+            double h = goalZ - turretZ;
+
+            double cos = Math.cos(angle);
+            double tan = Math.tan(angle);
+
+            double denom = 2 * cos * cos * (d * tan - h);
+            if (denom <= 0) return null;
+
+            double v = Math.sqrt((g * d * d) / denom);
+            double RPM = velocityToRPM(v);
+
+
+            double desiredAbsoluteHeading = Math.atan2(dy, dx);
+            double turretAngle = desiredAbsoluteHeading - robotPose.heading();
+        }
+        else{
+            double shotDelay = STATIC_SHOT_DELAY;
+
+            // Convert positions and velocities from inches to meters
+
+            double robotVx = inchesToMeters(robotState.velocity().vx);
+            double robotVy = inchesToMeters(robotState.velocity().vy);
+
+            //Predict robot position at firing time
+            double fireX = robotX + robotVx * shotDelay;
+            double fireY = robotY + robotVy * shotDelay;
+
+            //Compute horizontal displacement to goal
+            double dx = goalX - fireX;
+            double dy = goalY - fireY;
+            double d = Math.hypot(dx, dy);
+            double h = goalZ - shooterZ;
+
+            //Compute required projectile speed ignoring robot motion
+            double cosAngle = Math.cos(angle);
+            double denom = 2 * cosAngle * cosAngle * (d * Math.tan(angle) - h);
+            if (denom <= 0) {
+                // No physical solution possible
+                return null;
+            }
+            double vReq = Math.sqrt(g * d * d / denom);
+
+            //Compute required field-frame velocity vector
+            double thetaField = Math.atan2(dy, dx);
+            double vReqX = vReq * Math.cos(thetaField);
+            double vReqY = vReq * Math.sin(thetaField);
+
+            //Compute required velocity relative to robot
+            double vShotX = vReqX - robotVx;
+            double vShotY = vReqY - robotVy;
+
+            //Compute turret angle relative to robot
+            double phi = Math.atan2(vShotY, vShotX);
+            double turretAngle = (phi - robotPose.heading());
+
+            //Compute shooter speed
+            double vShot = Math.hypot(vShotX, vShotY);
+            double RPM = velocityToRPM(vShot);
+        }
+
+
+
 
         double dY = goalY - robotY;
         double dX = goalX - robotX;
@@ -170,6 +256,17 @@ public class Field {
 
         }
     }
+
+    private double velocityToRPM(double velocity)
+    {
+        // calibrated 2-13-26
+        return (velocity + 0.475726) / 0.00246641 + Tunables.physicsRPMOffset;
+    }
+
+    private double inchesToMeters(double inches) {
+        return inches * 0.0254;
+    }
+
     public static class ScoringData {
         private final boolean canScoreNectar; // whether
         private final double distance; // distance to goal in inches

@@ -258,6 +258,16 @@ public abstract class BozoTeleOp extends OpMode {
         lastScoringData = field.getScoringData(follower.pose());
     }
 
+    private double velocityToRPM(double velocity)
+    {
+        // calibrated 2-13-26
+        return (velocity + 0.475726) / 0.00246641 + Tunables.physicsRPMOffset;
+    }
+
+    public double inchesToMeters(double inches) {
+        return inches * 0.0254;
+    }
+
     private void updateTelemetry() {
         // super secret toggle
         if (gamepad1.left_stick_button && gamepad1.right_stick_button) IS_DEBUGGING= !IS_DEBUGGING;
