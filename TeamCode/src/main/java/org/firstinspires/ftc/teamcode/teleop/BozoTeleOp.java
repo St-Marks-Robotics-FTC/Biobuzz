@@ -267,7 +267,6 @@ public abstract class BozoTeleOp extends OpMode {
         // always output these to telemetry
         telemetryM.addData("desired RPM", robot.pollenLaunch.flywheel.getLastSetRPM());
         telemetryM.addData("loop time (before telemetry)", loopTime);
-        telemetryM.addLine("wils is a bum");
         telemetryM.addData("I/O cycle (ms)", io.lastCycleMillis());
 
         // only output debug values if we're debugging - these kill our loop times
