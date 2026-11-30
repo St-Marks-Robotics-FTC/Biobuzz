@@ -8,22 +8,15 @@ import org.firstinspires.ftc.teamcode.io.IoThread;
 import org.firstinspires.ftc.teamcode.io.MotorDevice;
 import org.firstinspires.ftc.teamcode.io.ReadPeriod;
 import org.firstinspires.ftc.teamcode.io.WritePolicy;
-import org.firstinspires.ftc.teamcode.subsys.PIDF;
+import org.firstinspires.ftc.teamcode.subsys.Prescience;
 
 public class Flywheel {
     /** configurables **/
     public static double PRIORITY_MULTIPLIER = 1; // PIDF makes small power changes, so boost them to keep up with bigger changes
 
-    // PIDF tuned 9-28-2026
-    public static double FLYWHEEL_P = 0.006;
-    public static double FLYWHEEL_I = 0;
-    public static double FLYWHEEL_D = 0;
-    public static double FLYWHEEL_F = 0.0004;
-    public static double MAX_BRAKING = 1.0; // max amount of breaking (negative power) to apply to launch motors
-    public static double VOLTAGE_START = 12.0; // start voltage of compensation scale
-    public static double VOLTAGE_END = 13.5;   // end voltage of compensation scale
-    public static double VOLTAGE_COMPENSATION_MAX = 1.2; // max amount to scale voltage
-    public static boolean USING_VOLTAGE_COMPENSATION= false;
+    public static double FLYWHEEL_kP = 0.0; // FIXME tune dis
+    public static double FLYWHEEL_kS = 0.000184399;
+    public static double FLYWHEEL_kV = 0.0330001;
 
     /** end configurables **/
 
@@ -35,7 +28,7 @@ public class Flywheel {
     private final MotorDevice launchMotor; // writes and encoder reads run on the I/O thread
 
     /** stuff that changes **/
-    private final PIDF pidf;
+    private final Prescience prescience;
     private double lastSetRPM = 0;
 
     public Flywheel(IoThread io, String ballType) {
@@ -45,7 +38,7 @@ public class Flywheel {
                 .readEncoder()
                 .writePolicy(new WritePolicy(PRIORITY_MULTIPLIER, 100)));
 
-        pidf = new PIDF(FLYWHEEL_P, FLYWHEEL_I, FLYWHEEL_D, FLYWHEEL_F); // create our PIDF controller for our launch motors
+        prescience = new Prescience(FLYWHEEL_kP, FLYWHEEL_kS, FLYWHEEL_kV);
     }
 
     /** read current draw (tuning only: each read costs the I/O thread a Lynx command) **/
@@ -55,7 +48,7 @@ public class Flywheel {
 
     public void update(double RPM, double voltage) {
         lastSetRPM = RPM;
-        pidf.updateTerms(FLYWHEEL_P, FLYWHEEL_I, FLYWHEEL_D, FLYWHEEL_F);
+        prescience.updateTerms(FLYWHEEL_kP, FLYWHEEL_kS, FLYWHEEL_kV);
         MotorDevice.EncoderReading reading = launchMotor.encoder();
         double currentTPS = Math.abs(reading.velocityTps());
         double setpointTPS = RPMToTPS(RPM);
@@ -63,12 +56,11 @@ public class Flywheel {
 
         if (setpointTPS == 0) {
             newPower = 0.0;
-        } else newPower = pidf.calc(setpointTPS, currentTPS, reading.nanoTime()); // time the velocity was measured, not now
-        if (USING_VOLTAGE_COMPENSATION) {
-            newPower *= getVoltageCompensation(voltage);
+        } else {
+            newPower = prescience.calc(setpointTPS, currentTPS, reading.nanoTime()); // time the velocity was measured, not now
         }
 
-        double clippedPower = Range.clip(newPower, -MAX_BRAKING, 1.0);
+        double clippedPower = Range.clip(newPower, -1.0, 1.0);
 
         launchMotor.setPower(clippedPower);
     }
@@ -104,13 +96,6 @@ public class Flywheel {
 
     private static double getMotorTicksPerOutputRev() {
         return MOTOR_TICKS_PER_MOTOR_REV / LAUNCH_RATIO;
-    }
-
-    // return how much to multiply power by to compensate for voltage fall
-    private double getVoltageCompensation(double voltage) {
-        return Range.scale(voltage,
-                VOLTAGE_START, VOLTAGE_END,
-                VOLTAGE_COMPENSATION_MAX, 1.0);  // reverse to scale inversely
     }
 
     public double TPSToRPM(double TPS) {
