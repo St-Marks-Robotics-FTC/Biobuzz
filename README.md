@@ -31,26 +31,25 @@ INSTEAD OF ENTERING IN THE HARDWARE MAP MANUALLY FOLLOW [THE GUIDE](doc/configs/
 
 ### I²C ports/buses
 
-| port/bus  | device type                  | location                    | verbatim name |
-|:----------|:-----------------------------|-----------------------------|:--------------|
-| `0`       | *unused*                     | *unused*                    | *unused*      |
-| `1`       | Pinpoint Odo Computer        | left side under control hub | `odo`         |
-| `2`       | *unused*                     | *unused*                    | *unused*      |
-| `3`       | *unused*                     | *unused*                    | *unused*      |
+| port/bus  | device type                          | location                    | verbatim name |
+|:----------|:-------------------------------------|-----------------------------|:--------------|
+| `0`       | *unused* (connected to internal IMU) | *unused*                    | *unused*      |
+| `1`       | Pinpoint Odo Computer                | left side under control hub | `odo`         |
+| `2`       | REV Color Sensor V3                  | nectar ramp                 | `colorSensor` |
+| `3`       | *unused*                             | *unused*                    | *unused*      |
 
 ### digital ports
 
-| port  | device type    | location               | verbatim name           |
-|:------|:---------------|------------------------|:------------------------|
-| `0`   | *unused*       | *unused*               | *unused*                |
-| `1`   | *unused*       | *unused*               | *unused*                |
-| `2`   | *unused*       | *unused*               | *unused*                |
-| `3`   | *unused*       | *unused*               | *unused*                |
-| `4`   | *unused*       | *unused*               | *unused*                |
-| `5`   | *unused*       | *unused*               | *unused*                |
-| `6`   | *unused*       | *unused*               | *unused*                |
-| `7`   | *unused*       | *unused*               | *unused*                |
-| `8`   | *unused*       | *unused*               | *unused*                |
+| port  | device type    | location                  | verbatim name   |
+|:------|:---------------|---------------------------|:----------------|
+| `0`   | Digital Device | left side of pollen ramp  | `pollenSensor0` |
+| `1`   | Digital Device | right side of pollen ramp | `pollenSensor1` |
+| `2`   | Digital Device | middle of pollen transfer | `pollenSensor2` |
+| `3`   | Digital Device | top of pollen transfer    | `pollenSensor3` |
+| `4`   | Digital Device | nectar ramp               | `nectarSensor0` |
+| `5`   | Digital Device | middle of nectar transfer | `nectarSensor1` |
+| `6`   | Digital Device | top of nectar transfer    | `nectarSensor2` |
+| `7`   | Digital Device | *unused*                  | *unused*        |
 
 ### USB ports
 
@@ -91,23 +90,14 @@ make sure to connect every motor to the correct port with the correct polarity; 
 ### connection method (ports matter)
 ![expansion hub connection](doc/media/expansionHubConnection.png)
 
-### I2C ports/buses
-
-| port/bus | device type            | location       | verbatim name         |
-|:---------|:-----------------------|----------------|:----------------------|
-| 0        | *unused*               | *unused*       | *unused*              |
-| 1        | *unused*               | *unused*       | *unused*              |
-| 2        | *unused*               | *unused*       | *unused*              |
-| 3        | *unused*               | *unused*       | *unused*              |
-
 ### DC motors
 
-| motor port   | motor type              | verbatim name | encoder?    |
-|:-------------|-------------------------|:--------------|:------------|
-| `0`          | GoBILDA 5202/3/4 series | `intakeMotor` | ✅           |
-| `1`          | GoBILDA 5202/3/4 series | `launchMotor` | ✅           |
-| `2`          | *unused*                | *unused*      | ❌           |
-| `3`          | *unused*                | *unused*      | ❌           |
+| motor port   | motor type              | verbatim name       | encoder?    |
+|:-------------|-------------------------|:--------------------|:------------|
+| `0`          | GoBILDA 5202/3/4 series | `pollenIntakeMotor` | ✅           |
+| `1`          | GoBILDA 5202/3/4 series | `pollenLaunchMotor` | ✅           |
+| `2`          | GoBILDA 5202/3/4 series | `nectarIntakeMotor` | ✅           |
+| `3`          | GoBILDA 5202/3/4 series | `nectarLaunchMotor` | ✅           |
 
 ## servo hub
 
@@ -116,14 +106,14 @@ make sure to connect every motor to the correct port with the correct polarity; 
 
 ### servos
 
-| servo port   | servo type   | verbatim name   |
-|:-------------|--------------|:----------------|
-| `0`          | Servo        | `transferServo` |
-| `1`          | *unused*     | *unused*        |
-| `2`          | *unused*     | *unused*        |
-| `3`          | *unused*     | *unused*        |
-| `4`          | *unused*     | *unused*        |
-| `5`          | *unused*     | *unused*        |
+| servo port   | servo type | verbatim name         |
+|:-------------|------------|:----------------------|
+| `0`          | Servo      | `turretServo`         |
+| `1`          | Servo      | `pollenTransferServo` |
+| `2`          | Servo      | `nectarTransferServo` |
+| `3`          | *unused*   | *unused*              |
+| `4`          | *unused*   | *unused*              |
+| `5`          | *unused*   | *unused*              |
 
 # controller map
 
