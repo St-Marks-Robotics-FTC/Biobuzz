@@ -107,6 +107,9 @@ public final class Steps {
 
         @Override public boolean completesOnStart() { return inner.status() == Sequencer.Status.FINISHED; }
 
+        /** Cancels the child that is running now; the rest of the sequence never starts. **/
+        @Override public void cancel() { inner.abort(); }
+
         @Override public void describe(List<String> out, String indent) {
             out.add(indent + orDefault(label, "sequence"));
             for (Step child : children) child.describe(out, indent + "  ");
@@ -160,6 +163,10 @@ public final class Steps {
             return true;
         }
 
+        @Override public void cancel() {
+            for (int i = 0; i < children.length; i++) if (!done[i]) children[i].cancel();
+        }
+
         @Override public void describe(List<String> out, String indent) {
             out.add(indent + orDefault(label, "parallel") + " (all at once)");
             for (Step child : children) child.describe(out, indent + "  ");
@@ -196,6 +203,8 @@ public final class Steps {
         }
 
         @Override public boolean completesOnStart() { return chosen.completesOnStart(); }
+
+        @Override public void cancel() { chosen.cancel(); }
 
         @Override public void describe(List<String> out, String indent) {
             out.add(indent + label + "?");
@@ -268,7 +277,14 @@ public final class Steps {
 
         @Override public boolean update() {
             if (inner != null && !innerDone) innerDone = inner.update();
-            return innerDone || clockMillis.getAsLong() - startedAt >= limit;
+            if (innerDone) return true;
+            if (clockMillis.getAsLong() - startedAt < limit) return false;
+            if (inner != null) inner.cancel(); // deadline hit while inner still running
+            return true;
+        }
+
+        @Override public void cancel() {
+            if (inner != null && !innerDone) inner.cancel();
         }
 
         @Override public boolean completesOnStart() { return innerDone; }

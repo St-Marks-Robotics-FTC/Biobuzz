@@ -135,6 +135,64 @@ public class StepsTest {
         assertEquals("", s.currentName());
     }
 
+
+    /** a step that finishes after {@code finishAfter} updates (0 = never) and counts how often it is cancelled **/
+    private final class Cancellable implements Step {
+        int cancels, finishAfter, updates;
+        @Override public String label() { return "c"; }
+        @Override public void start() {}
+        @Override public boolean update() { return finishAfter > 0 && ++updates >= finishAfter; }
+        @Override public void cancel() { cancels++; }
+    }
+
+    // If this fails: a timed-out drive/shoot keeps running its hardware into the next step
+    @Test
+    public void timeoutCancelsAnUnfinishedInnerStepExactlyOnce() {
+        Cancellable c = new Cancellable();
+        Sequencer s = run(timeout(now::get, () -> 50, c));
+        s.update();
+        now.set(50);
+        s.update();
+        s.update();
+        assertEquals(1, c.cancels);
+    }
+
+    // If this fails: finished steps get cancelled, e.g. stopping a flywheel that just completed its job
+    @Test
+    public void timeoutDoesNotCancelAnInnerStepThatFinished() {
+        Cancellable done = new Cancellable();
+        done.finishAfter = 1;
+        Sequencer s = run(timeout(now::get, () -> 50, done));
+        s.update(); s.update();
+        now.set(500);
+        s.update();
+        assertEquals(Sequencer.Status.FINISHED, s.status());
+        assertEquals(0, done.cancels);
+    }
+
+    // If this fails: a timeout around a parallel leaves its unfinished children running
+    @Test
+    public void timeoutAroundParallelCancelsOnlyUnfinishedChildren() {
+        Cancellable stuck = new Cancellable();
+        Cancellable alsoStuck = new Cancellable();
+        Sequencer s = run(timeout(now::get, () -> 50, parallel("p", stuck, new Counting("a", 1), alsoStuck)));
+        s.update(); s.update();
+        now.set(50);
+        s.update();
+        assertEquals(1, stuck.cancels);
+        assertEquals(1, alsoStuck.cancels);
+    }
+
+    // If this fails: the 30 s cutoff aborts the route but leaves the current step's hardware running
+    @Test
+    public void abortCancelsTheStepInsideNestedComposites() {
+        Cancellable c = new Cancellable();
+        Sequencer s = run(sequence(log("x"), sequence(c)));
+        s.update();
+        s.abort();
+        assertEquals(1, c.cancels);
+    }
+
     // If this fails: forgetting start() silently does nothing instead of crashing
     @Test
     public void updateBeforeStartThrows() {
@@ -163,6 +221,32 @@ public class StepsTest {
         Sequencer s = run(parallel("p", a, new Counting("b", 3)));
         s.update(); s.update(); s.update(); s.update();
         assertEquals(1, a.updates);
+    }
+
+    // If this fails: a timeout on one parallel child can't release the parallel, so a stuck drive hangs the whole auto
+    @Test
+    public void parallelFinishesWhenATimedChildHitsItsDeadlineAndTheOtherIsDone() {
+        Sequencer s = run(parallel("p",
+                timeout(now::get, () -> 50, waitUntil("never", () -> false)),
+                new Counting("b", 2)));
+        s.update();
+        now.set(49);
+        assertEquals(Sequencer.Status.RUNNING, s.update()); // b finishes here, timed child still waiting
+        assertEquals(Sequencer.Status.RUNNING, s.update());
+        now.set(50);
+        assertEquals(Sequencer.Status.FINISHED, s.update());
+    }
+
+    // If this fails: a timeout around a parallel doesn't abandon it, so one never-ending child blocks the route
+    @Test
+    public void timeoutAroundParallelAbandonsItAtTheDeadline() {
+        Sequencer s = run(sequence(
+                timeout(now::get, () -> 50, parallel("p", new Counting("a", 1), waitUntil("never", () -> false))),
+                log("next")));
+        s.update();
+        now.set(50);
+        assertEquals(Sequencer.Status.FINISHED, s.update()); // deadline loop also runs the trailing instant
+        assertEquals("next", log.get(log.size() - 1));
     }
 
     // If this fails: waits ignore the clock, or off-by-one at the exact deadline

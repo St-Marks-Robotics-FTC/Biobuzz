@@ -55,11 +55,13 @@ public final class Sequencer {
         }
     }
 
-    /** Drops everything queued. Does not touch hardware; the caller stops it. **/
+    /** Cancels the running step (so it can stop its hardware) and drops everything queued. **/
     public void abort() {
+        Step running = current;
         queue.clear();
         current = null;
         status = Status.ABORTED;
+        if (running != null) running.cancel();
     }
 
     public Status status() {

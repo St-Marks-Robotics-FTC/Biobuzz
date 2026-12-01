@@ -26,6 +26,13 @@ public interface Step {
         return false;
     }
 
+    /**
+     * The route abandons this step while it is running (timeout, abort). Override to stop hardware it started.
+     * Called at most once, only after {@link #start()} and never after the step finished; must be safe on idle hardware.
+     * Composites forward it to whichever children are still running. Default: nothing to stop.
+     */
+    default void cancel() {}
+
     /** Appends this step's structure (every branch arm included) for the pre-match plan. **/
     default void describe(List<String> out, String indent) {
         out.add(indent + label());
