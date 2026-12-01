@@ -48,6 +48,7 @@ public class Vision {
     public static double JUMP_MAX = 8; // in, reject frames this far from the 9-frame median
 
     public static int MIN_TAG_COUNT = 2; // minimum amount of tags seen in a frame necessary to update our botpose
+    public static double TURRET_RADIUS = 0; // turret radius in inches
 
     /** end configurables **/
 
@@ -154,7 +155,7 @@ public class Vision {
     // return staleness of botpose in milliseconds (time since the image was taken, not since we last read it)
     public double getStaleness() { return System.currentTimeMillis() - lastCaptureTimeMs; }
 
-    public void update() {
+    public void update(double turretAngle) { // turret angle in radians :)
         /*
          *         pivot ●
          *               |\
@@ -229,6 +230,10 @@ public class Vision {
 
         double correctedX = x - (forward * cos - left * sin + biasX); //Equation claude came up with
         double correctedY = realY - (forward * sin + left * cos + biasY);
+
+        // account for turret translation
+        correctedX -= TURRET_RADIUS * Math.cos(turretAngle);
+        correctedY -= TURRET_RADIUS * Math.sin(turretAngle);
 
         lastBotPose = new Pose(correctedX, correctedY);
         // time the image was taken = time the Control Hub received it - camera capture latency - processing latency

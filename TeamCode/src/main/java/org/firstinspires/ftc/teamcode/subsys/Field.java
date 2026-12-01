@@ -29,6 +29,8 @@ public class Field {
     public static double MIN_SCORING_RELATIVE_Y = 30;
 
     public static double STATIC_SHOT_DELAY = 0.05;
+    public static double SHOOTER_Z = 0; // TODO
+    public static double GOAL_Z = 0; // TODO
 
     /** end configurables **/
 
@@ -124,7 +126,7 @@ public class Field {
             double dx = goalX - fireX;
             double dy = goalY - fireY;
             double d = Math.hypot(dx, dy);
-            double h = goalZ - shooterZ;
+            double h = GOAL_Z - SHOOTER_Z;
 
             //Compute required projectile speed ignoring robot motion
             double cosAngle = Math.cos(angle);
@@ -259,8 +261,8 @@ public class Field {
 
     private double velocityToRPM(double velocity)
     {
-        // calibrated 2-13-26
-        return (velocity + 0.475726) / 0.00246641 + Tunables.physicsRPMOffset;
+        // TODO: recalibrate this
+        return (velocity + 0.475726) / 0.00246641;
     }
 
     private double inchesToMeters(double inches) {

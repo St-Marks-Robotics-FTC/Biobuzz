@@ -61,7 +61,7 @@ public class VisionTuner extends LinearOpMode {
                 }
             }
 
-            vision.update();
+            vision.update(0); // turret must be kept straight
 
             Pose odo = follower.pose();
             Position raw = vision.getLastRawPosition();

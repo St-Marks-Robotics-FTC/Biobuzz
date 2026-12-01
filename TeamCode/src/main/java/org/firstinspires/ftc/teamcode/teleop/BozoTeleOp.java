@@ -85,7 +85,7 @@ public abstract class BozoTeleOp extends OpMode {
         io.awaitNewCycle(); // fresh readings; the loop runs at the I/O cycle rate
         loopTimer.reset();
 
-        vision.update();
+        vision.update(robot.pollenTurret.getLastAngle());
 
         updateLastScoringData();
         handleDrive();
@@ -255,17 +255,7 @@ public abstract class BozoTeleOp extends OpMode {
     }
 
     private void updateLastScoringData() {
-        lastScoringData = field.getScoringData(follower.pose());
-    }
-
-    private double velocityToRPM(double velocity)
-    {
-        // calibrated 2-13-26
-        return (velocity + 0.475726) / 0.00246641 + Tunables.physicsRPMOffset;
-    }
-
-    public double inchesToMeters(double inches) {
-        return inches * 0.0254;
+        lastScoringData = field.getScoringData(follower.localizer.state());
     }
 
     private void updateTelemetry() {

@@ -90,7 +90,7 @@ public abstract class AutoOpMode extends OpMode {
     public void loop() {
         io.awaitNewCycle(); // fresh readings; the loop runs at the I/O cycle rate
         loopTimer.reset();
-        vision.update();
+        vision.update(robot.pollenTurret.getLastAngle());
         follower.update();
         ctx.updateFlywheel(); // re-run PIDF every loop so RPM actually converges on target
         robot.pollenLaunch.update(); // advances the shooting state machine and intake power-save
