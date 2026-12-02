@@ -16,9 +16,9 @@ public class Turret {
     public static double SERVO_MAX_RIGHT  = 0.02;
 
     // turret angles (radians)
-    public static double TURRET_MAX_LEFT = Math.toRadians(-180);
+    public static double TURRET_MAX_LEFT = Math.toRadians(180);
 
-    public static double TURRET_MAX_RIGHT = Math.toRadians(180);
+    public static double TURRET_MAX_RIGHT = Math.toRadians(-180);
 
     /** end configurables **/
 
