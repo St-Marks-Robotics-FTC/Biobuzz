@@ -26,7 +26,6 @@ import java.util.concurrent.TimeUnit;
 
 public class Vision {
     private static final double METERS_TO_INCHES = 39.37;
-    private static final double HIVE_MAX_TILT = Math.toRadians(35); // max tilt of hive in radians
 
     public static Limelight3A limelight;
 
@@ -82,7 +81,8 @@ public class Vision {
     private HiveState lastHiveState = HiveState.UNKNOWN;
     private VisionResult lastResult;
     private int jumpRejects = 0;
-    private double lastPitchErrorDeg = Double.NaN; // pitch reality-check error of the last frame that reached the check
+    private double lastZCheck = Double.NaN; // un-tilted camera z of the last frame that reached the fixer
+    private final HeadingHistory headingHistory = new HeadingHistory(1000);
     private LLResult lastProcessedResult; // the exact Limelight frame the last update() call looked at
     private String lastRejectReason = "none"; // why the last update() call returned null ("accepted" if it didn't)
     private double lastHiveTiltDeg = Double.NaN; // solved HIVE tilt of the last frame that got that far
@@ -122,25 +122,23 @@ public class Vision {
     public double getStaleness() { return staleTimer.get(TimeUnit.MILLISECONDS); }
 
     /**
-     * Processes the latest Limelight frame.
+     * Processes the latest Limelight frame: reads the HIVE tilt from the camera orientation, un-tilts the pose
+     * about the hinge, locks the pose to the robot heading at capture time, and subtracts camera offset and
+     * bias (see {@link VisionFix}).
      *
-     * @param heading current robot heading in radians (used to rotate the camera offset)
+     * <p>Call once per loop, every loop: the heading is remembered so a delayed frame can be matched to the
+     * heading the robot had when it was taken.
+     *
+     * @param heading current robot heading in radians
      * @return the new accepted frame, or null if the frame was a duplicate or was rejected
      */
     public VisionResult update(double heading) {
-        /**
-         *         pivot ●
-         *               |\
-         *               | \
-         *             h |  \  dToHive  (distance from pivot to robot)
-         *               |   \
-         *               |    \
-         *         floor ●-----● robot
-         *               horizontal
-         */
+        long nowMs = System.nanoTime() / 1_000_000; // monotonic: HeadingHistory only accepts non-decreasing time
+        headingHistory.record(nowMs, heading);
+
         LLResult result = limelight.getLatestResult();
         lastProcessedResult = result;
-        lastPitchErrorDeg = Double.NaN; // only valid for frames that reach the pitch check
+        lastZCheck = Double.NaN; // only valid for frames that reach the fixer
         lastHiveTiltDeg = Double.NaN;
 
         if (!isReasonable(result)) return reject("no valid result");
@@ -156,66 +154,42 @@ public class Vision {
 
         Position botpose = botpose3D.getPosition().toUnit(DistanceUnit.INCH);
         boolean isRed = getPipeline() == Pipeline.RED;
-        double x = botpose.y + 72; // convert to pedro units
-        double y = 72 - botpose.x; // convert to pedro units
         double avgDist = result.getBotposeAvgDist() * METERS_TO_INCHES; // m -> in
-        double z = botpose.z - Tunables.visionZOffset - Tunables.visionZPerDist * avgDist;
-
-        double pivotHeight = Tunables.visionHivePivotHeight;
-        double pivotY = Tunables.visionHivePivotY;
-
-        double relativeY = y - pivotY;
-        double relativeZ = z - pivotHeight;
-
-        double dToHive = Math.sqrt(Math.pow(relativeY, 2) + Math.pow(relativeZ, 2));
-
-        if (dToHive < pivotHeight) return reject("closer to hinge than floor allows"); // impossible state -> reject data
-
-        double horizontalSquared = dToHive * dToHive - pivotHeight * pivotHeight;
-
-        double trueRelativeY = Math.sqrt(Math.abs(horizontalSquared)) * Math.signum(relativeY);
-
-        double reportedAngle = Math.atan2(relativeZ, relativeY);
-        double trueAngle = Math.atan2(-pivotHeight, trueRelativeY);
-
-        double hiveTilt = AngleUnit.normalizeRadians(trueAngle - reportedAngle);
-        lastHiveTiltDeg = Math.toDegrees(hiveTilt);
-
-        HiveState hiveState;
-        if (-HIVE_MAX_TILT < hiveTilt && hiveTilt < 0) {
-            hiveState = HiveState.AUDIENCE_UP;
-        } else if (0 < hiveTilt && hiveTilt < HIVE_MAX_TILT) {
-            hiveState = HiveState.SCORING_UP;
-        } else {
-            return reject("hive tilt out of range"); // hive is at an impossible tilt
-        }
-
-        // the tilt we just solved from position also predicts the camera's own pitch.
-        // If the two !=, one of them is wrong => drop the frame.
         double rawYaw = botpose3D.getOrientation().getYaw(AngleUnit.RADIANS);
         double rawPitch = botpose3D.getOrientation().getPitch(AngleUnit.RADIANS);
-        double predictedPitch = predictedFlatRobotPitch(-hiveTilt, rawYaw);
-        lastPitchErrorDeg = Math.toDegrees(Math.abs(AngleUnit.normalizeRadians(rawPitch - predictedPitch)));
-        if (lastPitchErrorDeg > Tunables.visionPitchCheckTolDeg) return reject("pitch check failed");
+        double rawRoll = botpose3D.getOrientation().getRoll(AngleUnit.RADIANS);
 
-        double realY = pivotY + trueRelativeY;
+        // the robot heading when the picture was taken, not now: the frame is ~Tunables.visionHeadingLagMs old
+        double headingAtCapture = headingHistory.at(nowMs - Math.round(Tunables.visionHeadingLagMs));
 
-        // subtract fitted limelight with pedro error (see Tunables)
-        double cos = Math.cos(heading);
-        double sin = Math.sin(heading);
-        double forward = Tunables.visionCameraErrorForward;
-        double left = Tunables.visionCameraErrorLeft;
-        double errorX = forward * cos - left * sin + (isRed ? Tunables.visionRedBiasX : Tunables.visionBlueBiasX);
-        double errorY = forward * sin + left * cos + (isRed ? Tunables.visionRedBiasY : Tunables.visionBlueBiasY);
-        double newX = x - errorX;
-        double newY = realY - errorY;
+        VisionFix.Config config = new VisionFix.Config(
+                Tunables.visionHivePivotY, Tunables.visionHivePivotHeight,
+                Math.toRadians(Tunables.visionTiltOffsetDeg), Math.toRadians(Tunables.visionHeadingOffsetDeg),
+                Tunables.visionHeadingLock,
+                Tunables.visionCameraErrorForward, Tunables.visionCameraErrorLeft,
+                isRed ? Tunables.visionRedBiasX : Tunables.visionBlueBiasX,
+                isRed ? Tunables.visionRedBiasY : Tunables.visionBlueBiasY);
+        VisionFix.Result fix = VisionFix.fix(config,
+                botpose.y + 72, 72 - botpose.x, botpose.z, // convert to pedro units
+                rawYaw, rawPitch, rawRoll, avgDist, headingAtCapture);
+
+        lastHiveTiltDeg = Math.toDegrees(fix.tilt);
+        lastZCheck = fix.zCheck;
+
+        if (!Double.isFinite(fix.x) || !Double.isFinite(fix.y) || !Double.isFinite(fix.heading)) {
+            return reject("non-finite pose");
+        }
+        if (Math.abs(lastHiveTiltDeg) > Tunables.visionMaxHiveTiltDeg) {
+            return reject("hive tilt out of range"); // hive is at an impossible tilt
+        }
+        HiveState hiveState = fix.tilt > 0 ? HiveState.SCORING_UP : HiveState.AUDIENCE_UP;
 
         // reject jumps farther than the robot could drive at top speed since the last accepted pose.
         // If vision keeps disagreeing, the robot was probably carried/hit, so eventually re-acquire.
         if (hasBotPose) {
             double seconds = staleTimer.get(TimeUnit.MILLISECONDS) / 1000.0;
             double maxTravel = Tunables.visionMaxSpeed * seconds + Tunables.visionJumpMargin;
-            if (Math.hypot(newX - lastBotPose.x(), newY - lastBotPose.y()) > maxTravel) {
+            if (Math.hypot(fix.x - lastBotPose.x(), fix.y - lastBotPose.y()) > maxTravel) {
                 if (++jumpRejects < Tunables.visionJumpRejectsBeforeReset) return reject("jump gate");
             }
         }
@@ -223,7 +197,7 @@ public class Vision {
         lastRejectReason = "accepted";
 
         lastHiveState = hiveState;
-        lastBotPose = new Pose(newX, newY);
+        lastBotPose = new Pose(fix.x, fix.y);
         hasBotPose = true;
         staleTimer.reset();
 
@@ -234,12 +208,8 @@ public class Vision {
         double stdX = stdDev != null && stdDev.length > 0 ? Math.abs(stdDev[0]) * METERS_TO_INCHES : 0;
         double stdY = stdDev != null && stdDev.length > 1 ? Math.abs(stdDev[1]) * METERS_TO_INCHES : 0;
 
-        double visionHeading = AngleUnit.normalizeRadians(
-                botpose3D.getOrientation().getYaw(AngleUnit.RADIANS) - Math.PI / 2);
-
-        // DON'T SCREW WITH X
-        lastResult = new VisionResult(new Pose(x, newY), acquisitionTimeMs,
-                result.getBotposeTagCount(), avgDist, stdX, stdY, visionHeading);
+        lastResult = new VisionResult(new Pose(fix.x, fix.y), acquisitionTimeMs,
+                result.getBotposeTagCount(), avgDist, stdX, stdY, fix.heading);
         return lastResult;
     }
 
@@ -268,8 +238,9 @@ public class Vision {
         return lastHiveState;
     }
 
-    public double getLastPitchErrorDeg() {
-        return lastPitchErrorDeg;
+    /** Camera z after un-tilting (in); should be a constant, so its scatter flags bad frames. NaN if not computed. */
+    public double getLastZCheck() {
+        return lastZCheck;
     }
 
     /** The exact Limelight frame the last update() looked at (may be null, may be a duplicate or rejected frame). */
@@ -290,19 +261,6 @@ public class Vision {
     private VisionResult reject(String reason) {
         lastRejectReason = reason;
         return null;
-    }
-
-    static double predictedFlatRobotPitch(double phi, double yaw) {
-        double c = Math.cos(phi);
-        double s = Math.sin(phi);
-        double[][] hinge = {
-                { c, 0, s },
-                { 0, 1, 0 },
-                { -s, 0, c }
-        };
-        double[] arrow = { Math.cos(yaw), Math.sin(yaw), 0 };
-        double arrowZ = hinge[2][0] * arrow[0] + hinge[2][1] * arrow[1] + hinge[2][2] * arrow[2];
-        return -Math.asin(arrowZ);
     }
 
     // last accepted frame (may be a few milliseconds old); null until the first accepted frame

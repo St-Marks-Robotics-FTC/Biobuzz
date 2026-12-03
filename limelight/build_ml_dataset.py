@@ -21,14 +21,13 @@ Rules that keep the model honest:
 import argparse
 import json
 import sys
-from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).parent))
-from vision_model import (FixParams, contiguous_folds, current_fix, fit_physics, good_frames, heading_offset_deg,  # noqa: E402
+from vision_model import (FixParams, contiguous_folds, current_fix, fit_with_heading_lock, good_frames,  # noqa: E402
                           load, odo_at_capture, physics_fix, tilt_from_orientation, wrap)
 
 PIVOT_H = 43.95
@@ -50,8 +49,6 @@ def build_run(path, lag_s):
     f["tag_count"], f["avg_dist"] = d.tagCount, d.avgDist
     f["ll_std_x"], f["ll_std_y"] = d.stdX, d.stdY
     f["tilt_ori_deg"] = np.degrees(tilt_from_orientation(d))
-    f["tilt_solver_deg"] = d.hiveTiltDeg          # current distance solver; NaN if it bailed out early
-    f["pitch_err_deg"] = d.pitchErrDeg
     f["odo_heading"] = d.odoHeading               # now-heading (what Pedro reports when the frame arrives)
     f["odo_vx"], f["odo_vy"], f["odo_omega"], f["odo_speed"] = d.odoVx, d.odoVy, d.odoOmega, d.speed
     f["hdg_diff"] = wrap(d.visionHeading - d.odoHeading)  # vision-minus-odo yaw: drives the x error (corr -0.93)
@@ -64,9 +61,9 @@ def build_run(path, lag_s):
     # baselines: fit the physics fixer on this run's valid good frames --------------------------------
     m = in_good & valid
     base = FixParams(pivot_z=PIVOT_H, fwd=0, left=0)
-    p, _ = fit_physics(d[m], tx[m], ty[m], base, ("bx", "by"), heading=th[m], lock_k=1.0)
-    p = replace(p, heading_off_deg=-heading_offset_deg(d[m], tx[m], th[m], p))
+    p, _ = fit_with_heading_lock(d[m], tx[m], ty[m], th[m], base)
     ph = physics_fix(d, p, heading=th, lock_k=1.0)   # label-time heading: a training-time simplification
+    f["z_check_in"] = ph.z_check                     # un-rotated camera height: a free sanity feature
     ph.loc[~valid, :] = np.nan
     cur = current_fix(d)
     cur_acc = d.status == "accepted"

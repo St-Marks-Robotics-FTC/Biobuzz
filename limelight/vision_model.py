@@ -191,5 +191,18 @@ def heading_offset_deg(df, tx, th, p):
     return float(np.degrees(np.median(wrap(out.heading.to_numpy() - th))))
 
 
+def fit_with_heading_lock(df, tx, ty, th, base, lock_k=1.0, names=("bx", "by"), iters=3):
+    """
+    Fit `names` with the heading lock on AND the yaw offset, jointly. The two interact (the lock pivots the
+    position about the tags by the offset-corrected vision yaw), so alternate until the offset is stable.
+    Pre: th = truth heading at capture. Returns (FixParams with heading_off_deg set, sigma dict).
+    """
+    p, sig = base, {}
+    for _ in range(iters):
+        p, sig = fit_physics(df, tx, ty, p, names, heading=th, lock_k=lock_k)
+        p = replace(p, heading_off_deg=p.heading_off_deg - heading_offset_deg(df, tx, th, p))
+    return p, sig
+
+
 def contiguous_folds(n, k=5):
     return np.minimum(np.arange(n) * k // n, k - 1)

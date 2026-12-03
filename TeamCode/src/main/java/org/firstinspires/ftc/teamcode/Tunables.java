@@ -87,25 +87,29 @@ public class Tunables {
 
     /** vision tunables (used in subsys/Vision.java) **/
 
-    // HIVE correction; fit with limelight/fit_hive.py (h, pivot_y, z_offset, z_per_dist)
-    public static double visionHivePivotHeight = 43.95; // in
-    public static double visionHivePivotY = 72; // in, pedro y
-    public static double visionZOffset = 0; // in, subtracted from raw z
-    public static double visionZPerDist = 0; // in/in of avg tag distance, subtracted from raw z
+    // HIVE correction (see subsys/VisionFix.java); fit with limelight/analyze_vision_tuner.py on VisionTuner CSVs
+    public static double visionHivePivotHeight = 43.95; // in, Limelight z of the hinge axis (hand measured)
+    public static double visionHivePivotY = 72; // in, pedro y of the hinge line
+    public static double visionTiltOffsetDeg = 0; // deg, added to the tilt read from the camera orientation (fit: 0 +- 2)
+    public static double visionHeadingOffsetDeg = -0.82; // deg, added to the un-tilted vision yaw
+    public static double visionHeadingLock = 1; // 0 = trust vision yaw, 1 = pivot the pose about the tags to the robot heading at capture
+    public static double visionHeadingLagMs = 120; // ms from the camera capturing a frame to update() seeing it (best fit vs odometry)
+    public static double visionMaxHiveTiltDeg = 50; // deg, frames with a larger |tilt| are garbage (real tilt is ~28 +- 4)
 
-    // camera offset
-    public static double visionCameraErrorForward = 0.446;
-    public static double visionCameraErrorLeft = -4.165;
-    public static double visionBlueBiasX = -4.001;
-    public static double visionBlueBiasY = -0.267;
-    public static double visionRedBiasX = -1.392;
-    public static double visionRedBiasY = 0.006;
+    // camera offset (robot frame) and constant field-frame bias, fit together on blue-alliance data facing ~270 deg
+    // ONLY: with that little heading variety the two can't be separated, so the offset is 0 and the bias absorbs it.
+    // Refit with limelight/analyze_vision_tuner.py after logging at all headings. Red values are NOT measured: copied from blue.
+    public static double visionCameraErrorForward = 0;
+    public static double visionCameraErrorLeft = 0;
+    public static double visionBlueBiasX = -2.486;
+    public static double visionBlueBiasY = 2.451;
+    public static double visionRedBiasX = -2.486;
+    public static double visionRedBiasY = 2.451;
 
     public static double visionMaxSpeed = 81; // in/s, pedro maxAchievableForwardVelocity
     public static double visionJumpMargin = 4; // in, allowed frame noise
     public static int visionJumpRejectsBeforeReset = 5; // jump-rejected frames before vision re-acquires a moved robot
     public static int minTagCount = 2; // minimum amount of tags seen in a frame necessary to update our botpose
-    public static double visionPitchCheckTolDeg = 10; // deg, max gap between camera pitch and the pitch the solved HIVE tilt predicts
 
     // VisionTunerAuto / VisionDataCollector: automatic grid sweep used to fit the camera/hive models
     public static double visionTunerSpotX = 72;

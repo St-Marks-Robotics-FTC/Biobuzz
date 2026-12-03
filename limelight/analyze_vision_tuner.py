@@ -21,8 +21,9 @@ import pandas as pd
 from matplotlib.patches import Ellipse, Rectangle
 
 sys.path.insert(0, str(Path(__file__).parent))
-from vision_model import (FIELD, FixParams, PIVOT_Y, contiguous_folds, current_fix, fit_physics, good_frames,  # noqa: E402
-                          heading_offset_deg, load, odo_at_capture, physics_fix, tilt_from_orientation, wrap)
+from vision_model import (FIELD, FixParams, PIVOT_Y, contiguous_folds, current_fix, fit_physics,  # noqa: E402
+                          fit_with_heading_lock, good_frames, load, odo_at_capture, physics_fix,
+                          tilt_from_orientation, wrap)
 
 PIVOT_H = 43.95  # in, hand-measured hinge height (Tunables.visionHivePivotHeight)
 COLORS = {"raw": "#9aa0a6", "current": "#e8710a", "physics": "#1a73e8", "locked": "#188038", "odo": "#202124"}
@@ -101,8 +102,7 @@ def main(csv_path):
     base = FixParams(pivot_z=PIVOT_H, fwd=0, left=0)
     TX, TY, TH = E.truthX.to_numpy(), E.truthY.to_numpy(), E.truthH.to_numpy()
     p_phys, sig_phys = fit_physics(E, TX, TY, base, ("bx", "by"), heading=TH)
-    p_lock, sig_lock = fit_physics(E, TX, TY, base, ("bx", "by"), heading=TH, lock_k=1.0)
-    p_lock = replace(p_lock, heading_off_deg=-heading_offset_deg(E, TX, TH, p_lock))  # subtract the measured yaw bias
+    p_lock, sig_lock = fit_with_heading_lock(E, TX, TY, TH, base)
     # richer fit (shows identifiability problems): free tilt offset + camera offset
     p_full, sig_full = fit_physics(E, TX, TY, replace(base, fwd=0.3, left=0.3),
                                    ("dphi_deg", "bx", "by", "fwd", "left"), heading=TH, lock_k=1.0)
@@ -196,12 +196,13 @@ def main(csv_path):
     say(f"\nheading_off_deg to ADD to tilt-rotated vision yaw: {p_lock.heading_off_deg:+.2f} deg")
     say(f"z_check (camera z after un-rotating): mean {o_lk.z_check.mean():.1f}, std {o_lk.z_check.std():.1f} in")
 
-    # ---- cross validation
+    # Cross-validation must run the SAME procedure that produced p_lock (bias fit + heading
+    # offset, iterated): fitting bias-only without the offset is pessimistic on x.
     fold = contiguous_folds(len(E))
     cv = np.zeros((len(E), 2))
     for f in range(5):
         tr = fold != f
-        pk, _ = fit_physics(E[tr], TX[tr], TY[tr], base, ("bx", "by"), heading=TH[tr], lock_k=1.0)
+        pk, _ = fit_with_heading_lock(E[tr], TX[tr], TY[tr], TH[tr], base, lock_k=1.0)
         o = physics_fix(E[~tr], pk, heading=TH[~tr], lock_k=1.0)
         cv[~tr] = np.c_[o.x - TX[~tr], o.y - TY[~tr]]
     say(f"\n5-fold contiguous-block CV of the recommended fixer: rms x {np.sqrt(np.mean(cv[:, 0]**2)):.2f}, "

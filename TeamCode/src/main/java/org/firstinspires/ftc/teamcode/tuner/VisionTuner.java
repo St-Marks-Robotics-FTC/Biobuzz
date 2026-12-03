@@ -64,7 +64,7 @@ public class VisionTuner extends OpMode {
             "fixedX", "fixedY", "fixedHeading",
             "fullX", "fullY",
             "avgDist", "stdX", "stdY",
-            "hiveTiltDeg", "pitchErrDeg", "hiveState", "status");
+            "hiveTiltDeg", "zCheck", "hiveState", "status");
 
     private HWScheduler scheduler;
     private Drive drive;
@@ -249,7 +249,7 @@ public class VisionTuner extends OpMode {
                 .append(num(result.getBotposeAvgDist() * 39.37, 3)).append(',')
                 .append(num(stdX, 4)).append(',').append(num(stdY, 4)).append(',')
                 .append(num(vision.getLastHiveTiltDeg(), 3)).append(',')
-                .append(num(vision.getLastPitchErrorDeg(), 3)).append(',')
+                .append(num(vision.getLastZCheck(), 3)).append(',')
                 .append(fixed != null ? vision.getLastHiveState().name() : "").append(',')
                 .append(vision.getLastRejectReason());
 
@@ -286,7 +286,7 @@ public class VisionTuner extends OpMode {
         telemetryM.addData("odo heading (deg)", Math.toDegrees(odo.heading()));
         telemetryM.addData("last frame", vision.getLastRejectReason());
         telemetryM.addData("hive tilt (deg)", vision.getLastHiveTiltDeg());
-        telemetryM.addData("pitch error (deg)", vision.getLastPitchErrorDeg());
+        telemetryM.addData("z check (in)", vision.getLastZCheck());
         telemetryM.addData("fixed pos", fixed == null ? "-" : fixed.pose().toString());
         telemetryM.addData("last hive state", vision.getLastHiveState());
         telemetryM.update(telemetry);
