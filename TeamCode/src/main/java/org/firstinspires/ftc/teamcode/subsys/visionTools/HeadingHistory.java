@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.subsys.visionTools;
 
-import org.firstinspires.ftc.teamcode.subsys.VisionFix;
 
 import java.util.ArrayDeque;
 

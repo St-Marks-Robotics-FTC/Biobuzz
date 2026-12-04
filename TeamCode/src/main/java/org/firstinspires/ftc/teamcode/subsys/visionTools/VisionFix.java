@@ -1,19 +1,6 @@
 package org.firstinspires.ftc.teamcode.subsys.visionTools;
 
-/**
- * Corrects a raw Limelight MegaTag1 botpose for the tilting HIVE. Pure math (no FTC SDK) so it can be
- * checked against limelight/vision_model.py:physics_fix on logged VisionTuner CSVs.
- *
- * <p>The camera rides on the HIVE, which rotates about a hinge line (Pedro y = pivotY, height pivotZ in the
- * Limelight frame, parallel to Pedro x). The Limelight assumes the camera is on a flat floor, so:
- * <ol>
- *   <li>the tilt is read from the up-vector of the reported orientation (independent of robot yaw),</li>
- *   <li>the position and the orientation are rotated by that tilt about the hinge (un-tilting),</li>
- *   <li>the position is pivoted about the seen tags so that the vision heading equals the heading the robot
- *       had when the picture was taken (the x error is -avgDist * heading error, corr -0.93 in the log),</li>
- *   <li>the camera offset and a constant field bias are subtracted.</li>
- * </ol>
- */
+
 public final class VisionFix {
     private VisionFix() {}
 
