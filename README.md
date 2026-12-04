@@ -46,10 +46,10 @@ INSTEAD OF ENTERING IN THE HARDWARE MAP MANUALLY FOLLOW [THE GUIDE](doc/configs/
 | `1`   | Digital Device | right side of pollen ramp | `pollenSensor1` |
 | `2`   | Digital Device | middle of pollen transfer | `pollenSensor2` |
 | `3`   | Digital Device | top of pollen transfer    | `pollenSensor3` |
-| `4`   | Digital Device | nectar ramp               | `nectarSensor0` |
-| `5`   | Digital Device | middle of nectar transfer | `nectarSensor1` |
-| `6`   | Digital Device | top of nectar transfer    | `nectarSensor2` |
-| `7`   | Digital Device | *unused*                  | *unused*        |
+| `4`   | Digital Device | *unused*                  | *unused*        |
+| `5`   | Digital Device | nectar ramp               | `nectarSensor0` |
+| `6`   | Digital Device | middle of nectar transfer | `nectarSensor1` |
+| `7`   | Digital Device | top of nectar transfer    | `nectarSensor2` |
 
 ### USB ports
 
