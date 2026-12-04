@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.subsys;
+package org.firstinspires.ftc.teamcode.subsys.visionTools;
 public class KalmanFilter {
     private static final double MIN_VARIANCE = 1e-7; // no dividing by zero
 

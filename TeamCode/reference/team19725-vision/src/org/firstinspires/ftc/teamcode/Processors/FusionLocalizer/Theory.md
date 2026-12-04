@@ -102,7 +102,7 @@ Take partial derivatives of the state propagation function with respect to the s
       ┌                                        ┐
       │ 1    0    Δt·(-vx·sinθ - vy·cosθ)      │
 A =   │ 0    1    Δt·( vx·cosθ - vy·sinθ)      │
-      │ 0    0    1                             │
+      │ 0    0    1                            │
       └                                        ┘
 ```
 

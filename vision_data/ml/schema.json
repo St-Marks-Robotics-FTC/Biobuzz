@@ -1,0 +1,92 @@
+{
+  "meta": [
+    "run",
+    "row_id",
+    "timeMs",
+    "segment",
+    "status",
+    "accepted_by_current",
+    "good_frame",
+    "label_valid",
+    "stationary",
+    "usable",
+    "cv_fold"
+  ],
+  "features_vision_only": [
+    "vis_x",
+    "vis_y",
+    "vis_z",
+    "vis_heading",
+    "vis_pitch",
+    "vis_roll",
+    "vis_sin_h",
+    "vis_cos_h",
+    "tag_count",
+    "avg_dist",
+    "ll_std_x",
+    "ll_std_y",
+    "tilt_ori_deg",
+    "alliance_blue",
+    "z_check_in"
+  ],
+  "features_runtime_all": [
+    "vis_x",
+    "vis_y",
+    "vis_z",
+    "vis_heading",
+    "vis_pitch",
+    "vis_roll",
+    "vis_sin_h",
+    "vis_cos_h",
+    "tag_count",
+    "avg_dist",
+    "ll_std_x",
+    "ll_std_y",
+    "tilt_ori_deg",
+    "odo_heading",
+    "odo_vx",
+    "odo_vy",
+    "odo_omega",
+    "odo_speed",
+    "hdg_diff",
+    "alliance_blue",
+    "z_check_in"
+  ],
+  "prior_columns_do_not_use_in_odo_replacement_model": [
+    "prior_odo_x",
+    "prior_odo_y"
+  ],
+  "baselines": [
+    "base_phys_x",
+    "base_phys_y",
+    "base_phys_heading",
+    "base_phys_zcheck",
+    "base_cur_x",
+    "base_cur_y",
+    "base_cur_full_x"
+  ],
+  "labels": [
+    "label_valid",
+    "label_x",
+    "label_y",
+    "label_heading"
+  ],
+  "targets": [
+    "target_res_raw_x",
+    "target_res_raw_y",
+    "target_res_raw_heading",
+    "target_res_phys_x",
+    "target_res_phys_y"
+  ],
+  "recommended_task": {
+    "inputs": "features_runtime_all",
+    "targets": [
+      "target_res_phys_x",
+      "target_res_phys_y"
+    ],
+    "filter": "usable == 1",
+    "split": "leave one cv_fold out (and leave one run out when >1 run)",
+    "prediction": "label ~ base_phys + model(features)",
+    "note": "On the first run a ridge model cut x residual rms 1.8->1.2 in but did NOT help y: more runs needed."
+  }
+}

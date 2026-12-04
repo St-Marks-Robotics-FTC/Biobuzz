@@ -1,17 +1,11 @@
-package org.firstinspires.ftc.teamcode.subsys;
+package org.firstinspires.ftc.teamcode.subsys.visionTools;
+
+import org.firstinspires.ftc.teamcode.subsys.VisionFix;
 
 import java.util.ArrayDeque;
 
-/**
- * Remembers the robot heading for the last {@code retentionMs} so a delayed camera frame can be matched to the
- * heading the robot had when the picture was taken. Pure Java (no FTC SDK).
- *
- * <p>Contract: {@link #record} timestamps must be non-decreasing (a repeated timestamp replaces the previous
- * sample), otherwise it throws. {@link #at} requires at least one sample, clamps to the oldest/newest sample
- * outside the recorded span, and between samples interpolates along the shortest arc, so it is safe across the
- * +-pi seam.
- */
-final class HeadingHistory {
+
+public final class HeadingHistory {
     private static final class Sample {
         final long timeMs;
         final double heading;
@@ -25,12 +19,12 @@ final class HeadingHistory {
     private final long retentionMs;
     private final ArrayDeque<Sample> samples = new ArrayDeque<>(); // oldest -> newest
 
-    HeadingHistory(long retentionMs) {
+    public HeadingHistory(long retentionMs) {
         if (retentionMs <= 0) throw new IllegalArgumentException("retentionMs must be positive: " + retentionMs);
         this.retentionMs = retentionMs;
     }
 
-    void record(long timeMs, double heading) {
+    public void record(long timeMs, double heading) {
         Sample newest = samples.peekLast();
         if (newest != null) {
             if (timeMs < newest.timeMs) {
@@ -54,7 +48,7 @@ final class HeadingHistory {
     }
 
     /** Heading (radians) at {@code timeMs}. Pre: at least one sample recorded. */
-    double at(long timeMs) {
+    public double at(long timeMs) {
         if (samples.isEmpty()) throw new IllegalStateException("no heading recorded yet");
         Sample before = null;
         for (Sample after : samples) {

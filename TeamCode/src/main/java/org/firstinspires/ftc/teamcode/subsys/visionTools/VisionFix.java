@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.subsys;
+package org.firstinspires.ftc.teamcode.subsys.visionTools;
 
 /**
  * Corrects a raw Limelight MegaTag1 botpose for the tilting HIVE. Pure math (no FTC SDK) so it can be
@@ -14,11 +14,11 @@ package org.firstinspires.ftc.teamcode.subsys;
  *   <li>the camera offset and a constant field bias are subtracted.</li>
  * </ol>
  */
-final class VisionFix {
+public final class VisionFix {
     private VisionFix() {}
 
     /** Calibration constants. All angles in radians, all lengths in inches. */
-    static final class Config {
+    public static final class Config {
         final double pivotY;          // Pedro y of the hinge line
         final double pivotZ;          // Limelight z of the hinge axis
         final double tiltOffsetRad;   // added to the measured tilt
@@ -29,8 +29,8 @@ final class VisionFix {
         final double biasX;           // constant field-frame error subtracted at the end
         final double biasY;
 
-        Config(double pivotY, double pivotZ, double tiltOffsetRad, double headingOffsetRad, double lockK,
-               double cameraForward, double cameraLeft, double biasX, double biasY) {
+        public Config(double pivotY, double pivotZ, double tiltOffsetRad, double headingOffsetRad, double lockK,
+                      double cameraForward, double cameraLeft, double biasX, double biasY) {
             this.pivotY = pivotY;
             this.pivotZ = pivotZ;
             this.tiltOffsetRad = tiltOffsetRad;
@@ -43,13 +43,12 @@ final class VisionFix {
         }
     }
 
-    /** Corrected pose plus the intermediate values the caller needs for gating and logging. */
-    static final class Result {
-        final double x;        // Pedro inches, robot center
-        final double y;
-        final double heading;  // radians in (-pi, pi]; un-tilted vision yaw, same convention as raw yaw - pi/2
-        final double tilt;     // radians; positive = SCORING_UP side
-        final double zCheck;   // camera z after un-tilting; should be a constant, so its scatter flags bad frames
+    public static final class Result {
+        public final double x;        // Pedro inches, robot center
+        public final double y;
+        public final double heading;  // radians in (-pi, pi]; un-tilted vision yaw, same convention as raw yaw - pi/2
+        public final double tilt;     // radians; positive = SCORING_UP side
+        public final double zCheck;   // camera z after un-tilting; should be a constant, so its scatter flags bad frames
 
         Result(double x, double y, double heading, double tilt, double zCheck) {
             this.x = x;
@@ -60,30 +59,14 @@ final class VisionFix {
         }
     }
 
-    /**
-     * Hive tilt from the reported orientation R = Rz(yaw) Ry(pitch) Rx(roll): the hinge is the Limelight y axis,
-     * so the tilt is the rotation about y of R's third column (up-vector).
-     * Positive result = SCORING_UP side.
-     */
     static double tiltFromOrientation(double yaw, double pitch, double roll) {
         double upX = Math.cos(yaw) * Math.sin(pitch) * Math.cos(roll) + Math.sin(yaw) * Math.sin(roll);
         double upZ = Math.cos(pitch) * Math.cos(roll);
         return -Math.atan2(upX, upZ);
     }
 
-    /**
-     * @param rawX              Limelight x already converted to Pedro (botpose.y + 72)
-     * @param rawY              Limelight y already converted to Pedro (72 - botpose.x)
-     * @param rawZ              Limelight botpose z (inches, after any z calibration)
-     * @param yaw               raw Limelight botpose yaw (radians)
-     * @param pitch             raw Limelight botpose pitch (radians)
-     * @param roll              raw Limelight botpose roll (radians)
-     * @param avgTagDistance    average distance to the seen tags (inches), non-negative
-     * @param headingAtCapture  robot heading (radians) when the picture was TAKEN, not now
-     * Pre: all values finite. Post: result values finite.
-     */
-    static Result fix(Config c, double rawX, double rawY, double rawZ, double yaw, double pitch, double roll,
-                      double avgTagDistance, double headingAtCapture) {
+    public static Result fix(Config c, double rawX, double rawY, double rawZ, double yaw, double pitch, double roll,
+                             double avgTagDistance, double headingAtCapture) {
         double tilt = tiltFromOrientation(yaw, pitch, roll);
         double phi = tilt + c.tiltOffsetRad;
         double cosPhi = Math.cos(phi);
@@ -112,7 +95,6 @@ final class VisionFix {
         return new Result(x, y, visionHeading, tilt, zCheck);
     }
 
-    /** Wraps an angle to (-pi, pi]. */
     static double normalize(double radians) {
         return Math.atan2(Math.sin(radians), Math.cos(radians));
     }

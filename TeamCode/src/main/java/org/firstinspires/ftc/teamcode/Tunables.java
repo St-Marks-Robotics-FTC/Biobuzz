@@ -61,7 +61,7 @@ public class Tunables {
     public static double transferOpen = 0.41;
     public static double transferClosed = 0.108;
 
-    public static int    shakeMillis = 80; // flower shake: time between flips, in ms (real period is rounded up to the loop length)
+    public static int   shakeMillis = 80; // flower shake: time between flips, in ms (real period is rounded up to the loop length)
     public static double flowerDown = 0.52;
     public static double flowerUp = 0.008;
     public static double flowerShake = 0.08; // flower shake: servo position amplitude (NOT a time) around flowerDown
@@ -75,7 +75,7 @@ public class Tunables {
 
     /** auto shooting sequence tunables (used in auto/BozoAuto.java) **/
 
-    public static double tagThreshold = 2; // amount of tags we need at least
+    public static double tagThreshold = 3; // amount of tags we need at least
     public static double shootRPM = 3100; // target flywheel RPM while lined up to shoot
     public static double flywheelRPMMargin = 75; // how close to shootRPM we must be before feeding balls
     public static long flowerRefuelDurationMillis = 625; // how long to intake while driving through the refuel line
@@ -109,7 +109,7 @@ public class Tunables {
     public static double visionMaxSpeed = 81; // in/s, pedro maxAchievableForwardVelocity
     public static double visionJumpMargin = 4; // in, allowed frame noise
     public static int visionJumpRejectsBeforeReset = 5; // jump-rejected frames before vision re-acquires a moved robot
-    public static int minTagCount = 2; // minimum amount of tags seen in a frame necessary to update our botpose
+    public static int minTagCount = 3; // minimum amount of tags seen in a frame necessary to update our botpose
 
     // VisionTunerAuto / VisionDataCollector: automatic grid sweep used to fit the camera/hive models
     public static double visionTunerSpotX = 72;
@@ -157,7 +157,7 @@ public class Tunables {
 
     /** fusion tunables (used in Fusion.java) **/
     public static double fusionStartStd = 2; // how unsure we are about our starting pose after auto
-    public static double fusionOdoVariancePerInch = 0.017; // how much odometry uncertainty grows per inch driven (in^2 per in)
+    public static double fusionOdoVariancePerInch = 0.022; // how much odometry uncertainty grows per inch driven (in^2 per in)
     public static double fusionOdoMaxSpeed = 56.53; // Maximum speed of robot
     public static double fusionOdoJumpMargin = 4; // in, allowed odometry noise/timing error before a sample is dropped
     public static int fusionOdoRejectsBeforeReset = 5; // consecutive teleports before accepting a real re-localization

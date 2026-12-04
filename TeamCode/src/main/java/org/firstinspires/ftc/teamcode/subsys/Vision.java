@@ -21,6 +21,8 @@ import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
 import org.firstinspires.ftc.robotcore.external.navigation.Position;
 import org.firstinspires.ftc.teamcode.Tunables;
+import org.firstinspires.ftc.teamcode.subsys.visionTools.HeadingHistory;
+import org.firstinspires.ftc.teamcode.subsys.visionTools.VisionFix;
 
 import java.util.concurrent.TimeUnit;
 
@@ -121,24 +123,13 @@ public class Vision {
     // return staleness of the last accepted botpose in milliseconds
     public double getStaleness() { return staleTimer.get(TimeUnit.MILLISECONDS); }
 
-    /**
-     * Processes the latest Limelight frame: reads the HIVE tilt from the camera orientation, un-tilts the pose
-     * about the hinge, locks the pose to the robot heading at capture time, and subtracts camera offset and
-     * bias (see {@link VisionFix}).
-     *
-     * <p>Call once per loop, every loop: the heading is remembered so a delayed frame can be matched to the
-     * heading the robot had when it was taken.
-     *
-     * @param heading current robot heading in radians
-     * @return the new accepted frame, or null if the frame was a duplicate or was rejected
-     */
     public VisionResult update(double heading) {
-        long nowMs = System.nanoTime() / 1_000_000; // monotonic: HeadingHistory only accepts non-decreasing time
+        long nowMs = System.nanoTime() / 1000000; // monotonic: HeadingHistory only accepts non-decreasing time
         headingHistory.record(nowMs, heading);
 
         LLResult result = limelight.getLatestResult();
         lastProcessedResult = result;
-        lastZCheck = Double.NaN; // only valid for frames that reach the fixer
+        lastZCheck = Double.NaN; // only valid for frames that went through the fixer
         lastHiveTiltDeg = Double.NaN;
 
         if (!isReasonable(result)) return reject("no valid result");
@@ -159,7 +150,7 @@ public class Vision {
         double rawPitch = botpose3D.getOrientation().getPitch(AngleUnit.RADIANS);
         double rawRoll = botpose3D.getOrientation().getRoll(AngleUnit.RADIANS);
 
-        // the robot heading when the picture was taken, not now: the frame is ~Tunables.visionHeadingLagMs old
+        // the robot heading when the picture was taken; Tunables.visionHeadingLagMs old
         double headingAtCapture = headingHistory.at(nowMs - Math.round(Tunables.visionHeadingLagMs));
 
         VisionFix.Config config = new VisionFix.Config(
@@ -185,7 +176,7 @@ public class Vision {
         HiveState hiveState = fix.tilt > 0 ? HiveState.SCORING_UP : HiveState.AUDIENCE_UP;
 
         // reject jumps farther than the robot could drive at top speed since the last accepted pose.
-        // If vision keeps disagreeing, the robot was probably carried/hit, so eventually re-acquire.
+        // If vision keeps disagreeing, the robot was probably hit, so eventually we'll fix.
         if (hasBotPose) {
             double seconds = staleTimer.get(TimeUnit.MILLISECONDS) / 1000.0;
             double maxTravel = Tunables.visionMaxSpeed * seconds + Tunables.visionJumpMargin;

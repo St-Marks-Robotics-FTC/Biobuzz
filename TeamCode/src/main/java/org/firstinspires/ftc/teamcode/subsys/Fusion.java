@@ -33,6 +33,7 @@ import com.pedropathing.math.Pose;
 import com.pedropathing.math.Velocity;
 
 import org.firstinspires.ftc.teamcode.Tunables;
+import org.firstinspires.ftc.teamcode.subsys.visionTools.KalmanFilter;
 
 import java.util.ArrayDeque;
 
@@ -257,8 +258,6 @@ public class Fusion {
         lastResult = "rejected: " + reason;
     }
 
-    // odometry position at a past time, linearly interpolated between the two samples around it
-    // returns null if that time is older than our history
     private OdoSample odometryAt(long timeMs) {
         OdoSample before = null;
         for (OdoSample after : history) { // oldest -> newest

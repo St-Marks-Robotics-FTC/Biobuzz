@@ -30,40 +30,16 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
 
-/**
- * Drive-only OpMode for collecting vision data by hand. Nothing but the drivetrain moves: no flywheel,
- * intake or transfer is created, and the flower is put up once at init and never touched again.
- *
- * <pre>
- * sticks           drive (left stick = translate, right stick = turn), left trigger = slow mode
- * (start of OpMode) recording starts automatically to FIRST/vision_data/vision_data_&lt;time&gt;.csv
- * A                stop / restart recording (a restart opens a new file)
- * start            toggle robot-centric / field-centric
- * back             re-zero odometry to the field spot (Tunables.visionTunerSpotX/Y, facing 90 deg)
- * right/left bumper  BLUE / RED limelight pipeline (also flips field-centric)
- * </pre>
- *
- * One CSV row per new Limelight frame, whether or not Vision accepted it. Poses are in Pedro inches / radians.
- *  - first nine columns  identical to VisionDataCollector (pedro = odometry, limelight = raw botpose in
- *                        the Pedro frame, pedroZ = Tunables.visionTunerTrueZ)
- *  - fixed*    what Vision.update() returned (HIVE-fixed y, fused downstream by Fusion); blank if rejected
- *  - full*     fixed plus the camera-offset/bias correction (Vision's last accepted pose); blank if rejected
- * Heading is not corrected by Vision, so fixedHeading equals limelightHeading by design.
- */
 @TeleOp(name = "VisionTuner", group = "Tuner")
 public class VisionTuner extends OpMode {
     private static final int FLUSH_EVERY_ROWS = 25;
-    // The first nine columns are exactly VisionDataCollector's, in the same order and number format,
-    // so anything that reads its CSVs (e.g. limelight/fit_hive.py) reads these too. Extras follow.
     private static final String CSV_HEADER = String.join(",",
-            "pedroX", "pedroY", "pedroHeading", "pedroZ",
-            "limelightX", "limelightY", "limelightZ", "limelightHeading", "tagCount",
             "timeMs", "alliance", "frameTime",
-            "odoVx", "odoVy", "odoOmega",
-            "visionPitch", "visionRoll",
+            "odoX", "odoY", "odoHeading", "odoVx", "odoVy", "odoOmega",
+            "visionX", "visionY", "visionZ", "visionHeading", "visionPitch", "visionRoll",
             "fixedX", "fixedY", "fixedHeading",
             "fullX", "fullY",
-            "avgDist", "stdX", "stdY",
+            "tagCount", "avgDist", "stdX", "stdY",
             "hiveTiltDeg", "zCheck", "hiveState", "status");
 
     private HWScheduler scheduler;
@@ -96,7 +72,7 @@ public class VisionTuner extends OpMode {
         telemetryM = PanelsTelemetry.INSTANCE.getTelemetry();
 
         scheduler = new HWScheduler(hardwareMap);
-        // Pedro's Mecanum constructor sets the motors to FLOAT, so build it first and let Drive set BRAKE last.
+
         follower = Constants.create(hardwareMap);
         drive = new Drive(scheduler);
         new Flower(scheduler); // the constructor commands "up" and forces the write; we never call it again
@@ -135,13 +111,6 @@ public class VisionTuner extends OpMode {
     }
 
     @Override
-    public void start() {
-        startRecording();
-        loopTimer.reset();
-        clock.reset();
-    }
-
-    @Override
     public void stop() {
         stopRecording();
     }
@@ -171,7 +140,7 @@ public class VisionTuner extends OpMode {
         try {
             File dir = new File(AppUtil.FIRST_FOLDER, "vision_data");
             if (!dir.exists() && !dir.mkdirs()) throw new IOException("mkdirs failed: " + dir);
-            File file = new File(dir, "vision_data_"
+            File file = new File(dir, "vision_tuner_"
                     + new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date()) + ".csv");
             writer = new BufferedWriter(new FileWriter(file));
             writer.write(CSV_HEADER);
@@ -227,25 +196,23 @@ public class VisionTuner extends OpMode {
         Pose full = fixed != null ? vision.getLastBotPose() : null;
 
         StringBuilder row = new StringBuilder(256);
-        row.append(num(odo.x(), 4)).append(',').append(num(odo.y(), 4)).append(',')
+        row.append(Math.round(clock.milliseconds())).append(',')
+                .append(isBlue ? "BLUE" : "RED").append(',')
+                .append(num(time, 3)).append(',')
+                .append(num(odo.x(), 4)).append(',').append(num(odo.y(), 4)).append(',')
                 .append(num(AngleUnit.normalizeRadians(odo.heading()), 5)).append(',')
-                .append(num(Tunables.visionTunerTrueZ, 4)).append(',')
+                .append(num(follower.velocity().vx, 3)).append(',').append(num(follower.velocity().vy, 3)).append(',')
+                .append(num(follower.velocity().omega, 4)).append(',')
                 .append(num(pos.y + 72, 4)).append(',').append(num(72 - pos.x, 4)).append(',')
                 .append(num(pos.z, 4)).append(',')
                 .append(num(AngleUnit.normalizeRadians(yaw - Math.PI / 2), 5)).append(',')
-                .append(result.getBotposeTagCount()).append(',')
-                // ---- extras, after the VisionDataCollector columns ----
-                .append(Math.round(clock.milliseconds())).append(',')
-                .append(isBlue ? "BLUE" : "RED").append(',')
-                .append(num(time, 3)).append(',')
-                .append(num(follower.velocity().vx, 3)).append(',').append(num(follower.velocity().vy, 3)).append(',')
-                .append(num(follower.velocity().omega, 4)).append(',')
                 .append(num(pitch, 5)).append(',').append(num(roll, 5)).append(',')
                 .append(fixed != null ? num(fixed.pose().x(), 4) : "").append(',')
                 .append(fixed != null ? num(fixed.pose().y(), 4) : "").append(',')
                 .append(fixed != null ? num(fixed.heading(), 5) : "").append(',')
                 .append(full != null ? num(full.x(), 4) : "").append(',')
                 .append(full != null ? num(full.y(), 4) : "").append(',')
+                .append(result.getBotposeTagCount()).append(',')
                 .append(num(result.getBotposeAvgDist() * 39.37, 3)).append(',')
                 .append(num(stdX, 4)).append(',').append(num(stdY, 4)).append(',')
                 .append(num(vision.getLastHiveTiltDeg(), 3)).append(',')

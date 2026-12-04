@@ -263,19 +263,13 @@ public abstract class BozoTeleOp extends OpMode {
             telemetryM.debug("heading (deg): " + Math.toDegrees(follower.pose().heading()));
             telemetryM.addData("odo x", follower.pose().x());
             telemetryM.addData("odo y", follower.pose().y());
-
             // fusion
             telemetryM.addData("fused x", fusedPose.x());
             telemetryM.addData("fused y", fusedPose.y());
-            telemetryM.addData("fusion offset x", fusion.getOffsetX());
-            telemetryM.addData("fusion offset y", fusion.getOffsetY());
-            telemetryM.addData("fusion std x", fusion.getStdX());
-            telemetryM.addData("fusion std y", fusion.getStdY());
-            telemetryM.addData("last vision std x", fusion.getLastVisionStdX());
-            telemetryM.addData("last vision std y", fusion.getLastVisionStdY());
-            telemetryM.addData("fusion accepted", fusion.getAcceptedCount());
-            telemetryM.addData("fusion rejected", fusion.getRejectedCount());
-            telemetryM.addData("fusion odo dropped", fusion.getOdoRejectedCount());
+            //vision
+            telemetryM.addData("vision x", vision.getLastBotPose().x());
+            telemetryM.addData("vision y", vision.getLastBotPose().y());
+
 
             // Field
             if (lastScoringData != null) {

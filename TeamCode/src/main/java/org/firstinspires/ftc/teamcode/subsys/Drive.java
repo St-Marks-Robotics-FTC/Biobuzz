@@ -48,7 +48,7 @@ public class Drive {
         double fr = forward + strafe + turn;
         double br = forward - strafe + turn;
 
-        double max = Math.max(1, Math.max(Math.max(Math.abs(fl), Math.abs(bl)), Math.max(Math.abs(fr), Math.abs(br))));
+        double max = Math.max(0.9, Math.max(Math.max(Math.abs(fl), Math.abs(bl)), Math.max(Math.abs(fr), Math.abs(br))));
 
         frontLeft.setPower(fl / max);
         backLeft.setPower(bl / max);
