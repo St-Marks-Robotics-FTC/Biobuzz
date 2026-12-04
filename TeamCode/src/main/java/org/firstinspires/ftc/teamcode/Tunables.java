@@ -103,8 +103,8 @@ public class Tunables {
     public static double visionCameraErrorLeft = 0;
     public static double visionBlueBiasX = -2.486;
     public static double visionBlueBiasY = 2.451;
-    public static double visionRedBiasX = -2.486;
-    public static double visionRedBiasY = 2.451;
+    public static double visionRedBiasX = 1.905; // fit on the 12/04 red run (shipped heading offset held fixed)
+    public static double visionRedBiasY = 1.043;
 
     public static double visionMaxSpeed = 81; // in/s, pedro maxAchievableForwardVelocity
     public static double visionJumpMargin = 4; // in, allowed frame noise
