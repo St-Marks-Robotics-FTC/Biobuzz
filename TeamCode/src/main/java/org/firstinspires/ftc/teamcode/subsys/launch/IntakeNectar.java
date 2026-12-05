@@ -57,7 +57,7 @@ public class IntakeNectar {
 
     public IntakeNectar(IoThread io) {
         motor = new MotorDevice(io, "nectarIntakeMotor", new MotorDevice.Config()
-                .direction(DcMotorSimple.Direction.FORWARD)
+                .direction(DcMotorSimple.Direction.REVERSE)
                 .zeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT) // don't brake when we turn off the motor
                 .readEncoder() // velocity power-save trigger; free from the bulk read
                 .readCurrent(ReadPeriod.millis(() -> POWER_SAVE_CHECK_INTERVAL)) // one read per power-save check
