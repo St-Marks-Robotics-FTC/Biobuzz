@@ -169,6 +169,8 @@ public class Tunables {
     public static double fusionMinVisionStd = 0.7; // never trust a vision frame more than this, even if everything says it's perfect
     public static double fusionGateSigmas = 3; // reject vision frames more than this many std devs from our estimate
     public static int fusionRejectsBeforeDoubt = 10; // rejected frames in a row before we start doubting odometry instead
+    public static int fusionRelocalizeFrames = 5; // rejected frames in a row that agree with each other before we drop odometry and jump to vision (bad start pose, got hit)
+    public static double fusionRelocalizeAgreement = 4; // in, rejected frames within this of their running mean count as agreeing
     public static double fusionExtraLatencyMs = 0; // extra delay on top of what the Limelight reports; tune if fused pose wobbles when driving
 
     /** hardware scheduler tunables (used in HWScheduler.java) **/

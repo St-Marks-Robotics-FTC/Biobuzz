@@ -69,6 +69,8 @@ public class Fusion {
     private int rejectedInARow = 0; // vision frames in a row that disagreed too much with us
     private int odoRejectsInARow = 0; // odometry frames in a row that teleported too far
     private long lastFusedTime = Long.MIN_VALUE; // acquisition time of the last picture we fused
+    private int agreeingRejects = 0; // rejected frames in a row that all agree with each other (about where we really are)
+    private double agreedX, agreedY; // running mean of those agreeing rejected frames, in the current odometry frame
 
     /** debug info **/
 
@@ -76,6 +78,7 @@ public class Fusion {
     private int acceptedCount = 0;
     private int rejectedCount = 0;
     private int odoRejectedCount = 0;
+    private int relocalizedCount = 0;
     private String lastResult = "no vision yet";
 
     // startPose = the pose the follower starts at
@@ -98,11 +101,13 @@ public class Fusion {
         rejectedInARow = 0;
         odoRejectsInARow = 0;
         lastFusedTime = Long.MIN_VALUE;
+        agreeingRejects = 0;
         lastVisionStdX = 0;
         lastVisionStdY = 0;
         acceptedCount = 0;
         rejectedCount = 0;
         odoRejectedCount = 0;
+        relocalizedCount = 0;
         lastResult = "no vision yet";
     }
 
@@ -203,6 +208,14 @@ public class Fusion {
             rejectedInARow++;
             reject("too far from current estimate");
 
+            // Many frames in a row that disagree with us but agree with EACH OTHER mean we are the ones that are
+            // wrong (bad start pose, got hit): vision is absolute, so jump to it instead of waiting for the
+            // variance to grow.
+            if (rejectsAgreeWithEachOther(visionEstimateX, visionEstimateY)) {
+                relocalize(visionVarianceX, visionVarianceY);
+                return;
+            }
+
             // if vision keeps disagreeing, odometry is probably the one that's wrong (ex. we got hit),
             // so admit we're less sure. This lets vision get back in after a collision.
             if (rejectedInARow >= Tunables.fusionRejectsBeforeDoubt) {
@@ -213,11 +226,47 @@ public class Fusion {
             return;
         }
         rejectedInARow = 0;
+        agreeingRejects = 0;
         filterX.update(visionEstimateX, visionVarianceX);
         filterY.update(visionEstimateY, visionVarianceY);
 
         acceptedCount++;
         lastResult = "accepted";
+    }
+
+    /**
+     * Records one rejected vision estimate (already moved to the current odometry frame).
+     * Postcondition: agreeingRejects is the length of the current streak of rejected estimates that each lie within
+     * Tunables.fusionRelocalizeAgreement inches of the running mean of the streak; a disagreeing estimate restarts
+     * the streak at 1.
+     * @return true once the streak reaches Tunables.fusionRelocalizeFrames
+     */
+    private boolean rejectsAgreeWithEachOther(double estimateX, double estimateY) {
+        if (agreeingRejects > 0
+                && Math.hypot(estimateX - agreedX, estimateY - agreedY) <= Tunables.fusionRelocalizeAgreement) {
+            agreeingRejects++;
+            agreedX += (estimateX - agreedX) / agreeingRejects;
+            agreedY += (estimateY - agreedY) / agreeingRejects;
+        } else {
+            agreeingRejects = 1;
+            agreedX = estimateX;
+            agreedY = estimateY;
+        }
+        return agreeingRejects >= Tunables.fusionRelocalizeFrames;
+    }
+
+    /**
+     * Throws away the current position estimate and trusts the agreeing vision streak instead.
+     * Precondition: agreeingRejects >= 1. Postcondition: the filters sit on the streak mean with the latest frame's
+     * variance, the streak and reject counters are cleared.
+     */
+    private void relocalize(double visionVarianceX, double visionVarianceY) {
+        filterX.reset(agreedX, visionVarianceX);
+        filterY.reset(agreedY, visionVarianceY);
+        agreeingRejects = 0;
+        rejectedInARow = 0;
+        relocalizedCount++;
+        lastResult = "relocalized to vision";
     }
 
     // how uncertain is this vision frame?
@@ -297,5 +346,7 @@ public class Fusion {
     public int getAcceptedCount() { return acceptedCount; }
     public int getRejectedCount() { return rejectedCount; }
     public int getOdoRejectedCount() { return odoRejectedCount; } // odometry samples dropped as teleports
+    public int getRelocalizedCount() { return relocalizedCount; } // times we dropped odometry and jumped to vision
     public String getLastResult() { return lastResult; }
 }
+

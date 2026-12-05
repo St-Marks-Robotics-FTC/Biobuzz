@@ -254,8 +254,13 @@ public class VisionTuner extends OpMode {
         telemetryM.addData("last frame", vision.getLastRejectReason());
         telemetryM.addData("hive tilt (deg)", vision.getLastHiveTiltDeg());
         telemetryM.addData("z check (in)", vision.getLastZCheck());
+        // Only the frame accepted this loop. Raw = the Limelight's own botpose (inches); getLastBotPose() is the FIXED pose, not raw.
+        Position raw = fixed == null ? null : vision.getLastProcessedResult().getBotpose().getPosition().toUnit(DistanceUnit.INCH);
+        telemetryM.addData("vision raw pos", raw == null ? "-" : String.format(Locale.US, "(%.1f, %.1f)", raw.x, raw.y));
         telemetryM.addData("fixed pos", fixed == null ? "-" : fixed.pose().toString());
         telemetryM.addData("last hive state", vision.getLastHiveState());
+        telemetryM.addData("vision gap x", raw == null ? "-" : Math.abs(raw.x - odo.x()));
+        telemetryM.addData("vision gap y", raw == null ? "-" : Math.abs(raw.y - odo.y()));
         telemetryM.update(telemetry);
     }
 }
