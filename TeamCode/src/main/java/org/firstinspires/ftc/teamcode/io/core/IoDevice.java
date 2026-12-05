@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.io;
+package org.firstinspires.ftc.teamcode.io.core;
 
 /**
  * One piece of hardware owned by the I/O thread.
@@ -14,7 +14,7 @@ package org.firstinspires.ftc.teamcode.io;
 public abstract class IoDevice {
     private static final double WRITE_ESTIMATE_SMOOTHING = 0.2; // how far each measured write moves the estimate (0-1)
 
-    final String name;
+    protected final String name;
     final WritePolicy writePolicy;
 
     // scheduling bookkeeping, I/O thread only (WriteScheduler)
@@ -28,7 +28,7 @@ public abstract class IoDevice {
     long totalReadNanos = 0; // maintained by IoThread
 
     /** read-only device: never writes */
-    IoDevice(IoRegistry registry, String name) {
+    protected IoDevice(IoRegistry registry, String name) {
         this(registry, name, WritePolicy.DEFAULT, 0);
     }
 
@@ -36,7 +36,7 @@ public abstract class IoDevice {
      * @param initialWriteEstimateMillis expected duration of one {@link #write}, used until real writes are measured
      * @throws IllegalArgumentException if name is empty or the estimate is negative
      */
-    IoDevice(IoRegistry registry, String name, WritePolicy writePolicy, double initialWriteEstimateMillis) {
+    protected IoDevice(IoRegistry registry, String name, WritePolicy writePolicy, double initialWriteEstimateMillis) {
         if (name == null || name.isEmpty()) throw new IllegalArgumentException("device name is empty");
         if (writePolicy == null) throw new IllegalArgumentException(name + ": write policy is null");
         if (!(initialWriteEstimateMillis >= 0)) throw new IllegalArgumentException(name + ": write estimate must be >= 0, got " + initialWriteEstimateMillis);
@@ -52,16 +52,16 @@ public abstract class IoDevice {
      * Reads every value whose {@link ReadPeriod} is due and publishes the results. I/O thread only.
      * @param nowNanos {@link System#nanoTime()} at the start of this cycle's reads
      */
-    void readIfDue(long nowNanos) {}
+    protected void readIfDue(long nowNanos) {}
 
     /**
      * How far the hardware is from the newest command: 0 means nothing to write, 1 is the largest possible change.
      * Must report 1 until the first write so every device writes at least once. I/O thread only.
      */
-    double pendingChange() { return 0; }
+    protected double pendingChange() { return 0; }
 
     /** Sends the newest command to hardware. Only called after {@link #pendingChange} returned &gt; 0. I/O thread only. */
-    void write() {
+    protected void write() {
         throw new IllegalStateException(name + " reported a pending change but has no writes");
     }
 

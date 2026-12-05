@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.io;
+package org.firstinspires.ftc.teamcode.io.core;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -33,9 +33,9 @@ public class WriteSchedulerTest {
             this.change = change;
         }
 
-        @Override double pendingChange() { return change; }
+        @Override protected double pendingChange() { return change; }
 
-        @Override void write() {
+        @Override protected void write() {
             clock.nanos += writeNanos;
             writeLog.add(name);
             change = 0;

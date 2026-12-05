@@ -1,4 +1,9 @@
-package org.firstinspires.ftc.teamcode.io;
+package org.firstinspires.ftc.teamcode.io.devices;
+
+import org.firstinspires.ftc.teamcode.io.core.IoDevice;
+import org.firstinspires.ftc.teamcode.io.core.IoRegistry;
+import org.firstinspires.ftc.teamcode.io.core.IoThread;
+import org.firstinspires.ftc.teamcode.io.core.WritePolicy;
 
 import com.qualcomm.robotcore.hardware.Servo;
 
@@ -48,13 +53,13 @@ public final class ServoDevice extends IoDevice {
     public double writtenPosition() { return writtenPosition; }
 
     @Override
-    double pendingChange() {
+    protected double pendingChange() {
         if (Double.isNaN(ioWrittenPosition)) return 1;
         return Math.abs(commandedPosition - ioWrittenPosition);
     }
 
     @Override
-    void write() {
+    protected void write() {
         double position = commandedPosition;
         servo.setPosition(position);
         ioWrittenPosition = position;

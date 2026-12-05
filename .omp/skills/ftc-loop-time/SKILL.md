@@ -3,7 +3,7 @@ name: ftc-loop-time
 description: "Biobuzz FTC OpMode loop or I/O cycle too slow (BozoAuto/BozoTeleOp): telemetry cost, I/O write budget, expensive reads; not general FTC."
 ---
 
-Context: since 2026-11 all hardware traffic runs on `io/IoThread` (skill ftc-io-thread); the loop blocks in `io.awaitNewCycle()`, so loop period = I/O cycle. Hubs are `BulkCachingMode.MANUAL`, cleared once per I/O cycle. Telemetry shows "loop time" (compute only, after the await) and "I/O cycle (ms)"; `io.status()` (debug) lists per-device write/read totals.
+Context: since 2026-11 all hardware traffic runs on `io/core/IoThread` (skill ftc-io-thread); the loop blocks in `io.awaitNewCycle()`, so loop period = I/O cycle. Hubs are `BulkCachingMode.MANUAL`, cleared once per I/O cycle. Telemetry shows "loop time" (compute only, after the await) and "I/O cycle (ms)"; `io.status()` (debug) lists per-device write/read totals.
 
 ## Slow I/O cycle
 

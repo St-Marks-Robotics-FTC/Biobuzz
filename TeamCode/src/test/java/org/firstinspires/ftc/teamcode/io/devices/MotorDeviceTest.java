@@ -1,4 +1,7 @@
-package org.firstinspires.ftc.teamcode.io;
+package org.firstinspires.ftc.teamcode.io.devices;
+
+import org.firstinspires.ftc.teamcode.io.core.IoDevice;
+import org.firstinspires.ftc.teamcode.io.core.ReadPeriod;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;

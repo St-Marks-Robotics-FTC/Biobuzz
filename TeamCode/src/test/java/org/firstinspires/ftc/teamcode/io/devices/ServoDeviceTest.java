@@ -1,4 +1,8 @@
-package org.firstinspires.ftc.teamcode.io;
+package org.firstinspires.ftc.teamcode.io.devices;
+
+import org.firstinspires.ftc.teamcode.io.core.IoDeviceHooks;
+import org.firstinspires.ftc.teamcode.io.core.IoDevice;
+import org.firstinspires.ftc.teamcode.io.core.WritePolicy;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -159,7 +163,7 @@ public class ServoDeviceTest {
     @Test
     public void readIfDueDoesNotTouchTheServo() {
         ServoDevice s = servo(0);
-        s.readIfDue(0);
+        IoDeviceHooks.readIfDue(s, 0);
         assertEquals(0, hw.setPositionCalls);
     }
 }

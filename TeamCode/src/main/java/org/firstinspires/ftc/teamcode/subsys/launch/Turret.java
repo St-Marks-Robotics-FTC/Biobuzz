@@ -3,9 +3,9 @@ package org.firstinspires.ftc.teamcode.subsys.launch;
 import com.bylazar.configurables.annotations.Configurable;
 import com.qualcomm.robotcore.util.Range;
 
-import org.firstinspires.ftc.teamcode.io.IoThread;
-import org.firstinspires.ftc.teamcode.io.ServoDevice;
-import org.firstinspires.ftc.teamcode.io.WritePolicy;
+import org.firstinspires.ftc.teamcode.io.core.IoThread;
+import org.firstinspires.ftc.teamcode.io.devices.ServoDevice;
+import org.firstinspires.ftc.teamcode.io.core.WritePolicy;
 
 @Configurable
 public class Turret {

@@ -4,10 +4,10 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.util.Range;
 
-import org.firstinspires.ftc.teamcode.io.IoThread;
-import org.firstinspires.ftc.teamcode.io.MotorDevice;
-import org.firstinspires.ftc.teamcode.io.ReadPeriod;
-import org.firstinspires.ftc.teamcode.io.WritePolicy;
+import org.firstinspires.ftc.teamcode.io.core.IoThread;
+import org.firstinspires.ftc.teamcode.io.devices.MotorDevice;
+import org.firstinspires.ftc.teamcode.io.core.ReadPeriod;
+import org.firstinspires.ftc.teamcode.io.core.WritePolicy;
 import org.firstinspires.ftc.teamcode.subsys.Prescience;
 
 public class Flywheel {

@@ -1,4 +1,8 @@
-package org.firstinspires.ftc.teamcode.io;
+package org.firstinspires.ftc.teamcode.io.devices;
+
+import org.firstinspires.ftc.teamcode.io.core.IoDeviceHooks;
+import org.firstinspires.ftc.teamcode.io.core.IoDevice;
+import org.firstinspires.ftc.teamcode.io.core.ReadPeriod;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -99,6 +103,6 @@ public class HubDeviceTest {
     // If this fails: the scheduler spends a Lynx command on a read-only device
     @Test
     public void hasNothingToWrite() {
-        assertEquals(0, device(ReadPeriod.everyCycle()).pendingChange(), 0);
+        assertEquals(0, IoDeviceHooks.pendingChange(device(ReadPeriod.everyCycle())), 0);
     }
 }

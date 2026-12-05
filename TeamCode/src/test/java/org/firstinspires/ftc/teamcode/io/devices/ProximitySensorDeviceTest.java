@@ -1,4 +1,8 @@
-package org.firstinspires.ftc.teamcode.io;
+package org.firstinspires.ftc.teamcode.io.devices;
+
+import org.firstinspires.ftc.teamcode.io.core.IoDeviceHooks;
+import org.firstinspires.ftc.teamcode.io.core.IoDevice;
+import org.firstinspires.ftc.teamcode.io.core.ReadPeriod;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -106,12 +110,12 @@ public class ProximitySensorDeviceTest {
     // If this fails: the scheduler spends a Lynx command on a read-only sensor
     @Test
     public void hasNothingToWrite() {
-        assertEquals(0, sensor(ReadPeriod.everyCycle()).pendingChange(), 0);
+        assertEquals(0, IoDeviceHooks.pendingChange(sensor(ReadPeriod.everyCycle())), 0);
     }
 
     // If this fails: a bad schedule that writes a read-only sensor is silently accepted instead of crashing
     @Test(expected = IllegalStateException.class)
     public void writingThrows() {
-        sensor(ReadPeriod.everyCycle()).write();
+        IoDeviceHooks.write(sensor(ReadPeriod.everyCycle()));
     }
 }

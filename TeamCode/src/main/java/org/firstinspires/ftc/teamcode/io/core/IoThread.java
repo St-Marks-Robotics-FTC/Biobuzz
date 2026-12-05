@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.io;
+package org.firstinspires.ftc.teamcode.io.core;
 
 import com.bylazar.configurables.annotations.Configurable;
 import com.qualcomm.hardware.lynx.LynxModule;
@@ -93,8 +93,8 @@ public final class IoThread implements IoRegistry {
         autoScheduling = true;
     }
 
-    /** raw hardware map for device constructors; subsystems must go through devices */
-    HardwareMap hw() { return hw; }
+    /** raw hardware map for device constructors in {@code io.devices}; subsystems must go through devices */
+    public HardwareMap hw() { return hw; }
 
     @Override
     public synchronized void register(IoDevice device) {

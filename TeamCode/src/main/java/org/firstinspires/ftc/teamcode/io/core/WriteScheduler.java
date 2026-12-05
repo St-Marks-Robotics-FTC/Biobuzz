@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.io;
+package org.firstinspires.ftc.teamcode.io.core;
 
 import java.util.Arrays;
 import java.util.Comparator;
@@ -9,14 +9,14 @@ import java.util.function.LongSupplier;
  * Picks and performs one I/O cycle's device writes, highest score first, inside a time budget.
  * Single-threaded: only the I/O thread (or the loop thread while the I/O thread is not running) may call it.
  */
-final class WriteScheduler {
+public final class WriteScheduler {
     private static final Comparator<IoDevice> HIGHEST_SCORE_FIRST = (a, b) -> Double.compare(b.score, a.score);
 
     private final IoDevice[] order; // reused every cycle so sorting never allocates a new array
     private final LongSupplier clockNanos;
 
     /** @param clockNanos monotonic clock in nanoseconds ({@code System::nanoTime} on the robot) */
-    WriteScheduler(List<IoDevice> devices, LongSupplier clockNanos) {
+    public WriteScheduler(List<IoDevice> devices, LongSupplier clockNanos) {
         this.order = devices.toArray(new IoDevice[0]);
         this.clockNanos = clockNanos;
     }
@@ -28,7 +28,7 @@ final class WriteScheduler {
      * @return number of devices written
      * @throws IllegalStateException if a device misreports its pending change or stalenessReductionMillis is not positive
      */
-    int runBudgeted(long budgetNanos, double stalenessReductionMillis, boolean softScheduling) {
+    public int runBudgeted(long budgetNanos, double stalenessReductionMillis, boolean softScheduling) {
         long start = clockNanos.getAsLong();
         for (IoDevice device : order) device.refreshScore(start, stalenessReductionMillis);
         Arrays.sort(order, HIGHEST_SCORE_FIRST);
@@ -54,7 +54,7 @@ final class WriteScheduler {
      * reach the hardware) and the final flush when the OpMode stops.
      * @return number of devices written
      */
-    int runAll() {
+    public int runAll() {
         long start = clockNanos.getAsLong();
         int writes = 0;
         for (IoDevice device : order) {

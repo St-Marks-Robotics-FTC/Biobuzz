@@ -9,8 +9,8 @@ import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.teamcode.Robot;
-import org.firstinspires.ftc.teamcode.io.ColorSensorDevice;
-import org.firstinspires.ftc.teamcode.io.IoThread;
+import org.firstinspires.ftc.teamcode.io.devices.ColorSensorDevice;
+import org.firstinspires.ftc.teamcode.io.core.IoThread;
 
 @Configurable
 @TeleOp(name="SensorTuner", group="Tuner")
