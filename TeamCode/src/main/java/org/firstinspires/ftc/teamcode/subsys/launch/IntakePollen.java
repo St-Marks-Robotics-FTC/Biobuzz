@@ -194,22 +194,24 @@ public class IntakePollen {
     }
 
     public double ballCount() {
-        if (sensor3.detection().objectDetected()
+        if (!sensor3.detection().objectDetected()
+                && !sensor1.detection().objectDetected()
+                && !sensor2.detection().objectDetected()
+                && getCurrent() <= 5) {
+            return 0;
+        } else if (sensor3.detection().objectDetected()
                 && !sensor1.detection().objectDetected()
                 && !sensor2.detection().objectDetected()
                 && getCurrent() <= 5) {
             return 1;
-        }
-        else if (sensor3.detection().objectDetected()
+        } else if (sensor3.detection().objectDetected()
                 && sensor2.detection().objectDetected()
                 && !sensor1.detection().objectDetected()
                 && getCurrent() <= 5) {
             return 2;
-        }
-        else if (!isFull()) {
+        } else if (!isFull()) {
             return 3;
-        }
-        else {
+        } else {
             return 4;
         }
     }
