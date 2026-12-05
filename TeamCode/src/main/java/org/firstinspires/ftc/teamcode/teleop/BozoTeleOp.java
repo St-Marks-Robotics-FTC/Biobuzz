@@ -16,6 +16,7 @@ import org.firstinspires.ftc.teamcode.io.core.IoThread;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.subsys.Field;
 import org.firstinspires.ftc.teamcode.subsys.Vision;
+import org.firstinspires.ftc.teamcode.subsys.launch.IntakeNectar;
 
 import java.util.concurrent.TimeUnit;
 
@@ -62,6 +63,7 @@ public abstract class BozoTeleOp extends OpMode {
 
         io = new IoThread(hardwareMap);
         robot = new Robot(io);
+        robot.nectarLaunch.intake.acceptOnly(IntakeNectar.Alliance.of(isBlueTeam()));
         field = new Field(isBlueTeam());
         vision = new Vision(hardwareMap, isBlueTeam());
         follower = Constants.create(io); // drives through follower.manual(); turn-to-goal uses follower.hold()

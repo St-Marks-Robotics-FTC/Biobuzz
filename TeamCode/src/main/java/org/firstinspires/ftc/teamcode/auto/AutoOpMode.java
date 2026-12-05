@@ -17,6 +17,7 @@ import org.firstinspires.ftc.teamcode.auto.core.Steps;
 import org.firstinspires.ftc.teamcode.auto.steps.AutoContext;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.subsys.Vision;
+import org.firstinspires.ftc.teamcode.subsys.launch.IntakeNectar;
 
 import java.util.Collections;
 import java.util.List;
@@ -55,6 +56,7 @@ public abstract class AutoOpMode extends OpMode {
         io = new IoThread(hardwareMap);
         io.setAutoScheduling(); // auto always soft-schedules writes
         robot = new Robot(io);
+        robot.nectarLaunch.intake.acceptOnly(IntakeNectar.Alliance.of(isBlueTeam()));
         vision = new Vision(hardwareMap, isBlueTeam());
         telemetryM.debug("Creating follower... (this may take a while)");
         telemetryM.update(telemetry);

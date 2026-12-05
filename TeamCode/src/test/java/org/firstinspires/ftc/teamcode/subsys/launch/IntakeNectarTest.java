@@ -263,4 +263,95 @@ public class IntakeNectarTest {
         detect(false, true, true);
         assertFalse(intake.isFull());
     }
+
+    /** puts a ball of the given color (rgb channels) in front of the color sensor and runs one I/O cycle */
+    private void ballInFront(float red, float blue, double distanceMm) {
+        h.color("colorSensor").rgba.red = red;
+        h.color("colorSensor").rgba.blue = blue;
+        h.color("colorSensor").distanceMm = distanceMm;
+        h.cycle();
+    }
+
+    // If this fails: a wrong-color ball is kept instead of spat out
+    @Test
+    public void blueTeamEjectsARedBallByReversing() {
+        intake.acceptOnly(IntakeNectar.Alliance.BLUE);
+        intake.forward();
+        ballInFront(1f, 0.1f, 10);
+        intake.update(false);
+        assertEquals(IntakeNectar.State.EJECT, intake.getState());
+        assertEquals(-1, power(), 0);
+    }
+
+    // If this fails: red team ejects its own balls (or the filter is inverted)
+    @Test
+    public void redTeamKeepsARedBall() {
+        intake.acceptOnly(IntakeNectar.Alliance.RED);
+        intake.forward();
+        ballInFront(1f, 0.1f, 10);
+        intake.update(false);
+        assertTrue(intake.isForward());
+    }
+
+    // If this fails: red team lets blue balls in
+    @Test
+    public void redTeamEjectsABlueBall() {
+        intake.acceptOnly(IntakeNectar.Alliance.RED);
+        intake.forward();
+        ballInFront(0.1f, 1f, 10);
+        intake.update(false);
+        assertEquals(IntakeNectar.State.EJECT, intake.getState());
+    }
+
+    // If this fails: the sensor's background color (no ball in front) triggers ejects
+    @Test
+    public void noBallInFrontNeverEjects() {
+        intake.acceptOnly(IntakeNectar.Alliance.BLUE);
+        intake.forward();
+        ballInFront(1f, 0.1f, IntakeNectar.BALL_PRESENT_MM + 1);
+        intake.update(false);
+        assertTrue(intake.isForward());
+    }
+
+    // If this fails: an ambiguous reading is guessed at and a good ball is ejected
+    @Test
+    public void ambiguousColorIsNotEjected() {
+        intake.acceptOnly(IntakeNectar.Alliance.BLUE);
+        intake.forward();
+        ballInFront(0.5f, 0.5f, 10);
+        intake.update(false);
+        assertTrue(intake.isForward());
+    }
+
+    // If this fails: launching ejects our own balls as they pass the sensor
+    @Test
+    public void noEjectWhileLaunching() {
+        intake.acceptOnly(IntakeNectar.Alliance.BLUE);
+        intake.forward();
+        ballInFront(1f, 0.1f, 10);
+        intake.update(true);
+        assertTrue(intake.isForward());
+    }
+
+    // If this fails: the intake stays reversed forever after an eject
+    @Test
+    public void ejectEndsBackInForward() {
+        intake.acceptOnly(IntakeNectar.Alliance.BLUE);
+        IntakeNectar.EJECT_TIME_MS = 0;
+        intake.forward();
+        ballInFront(1f, 0.1f, 10);
+        intake.update(false);
+        ballInFront(0f, 0f, 100);
+        intake.update(false);
+        assertTrue(intake.isForward());
+    }
+
+    // If this fails: tuners/tests without an alliance start ejecting
+    @Test
+    public void noAllianceAcceptsEverything() {
+        intake.forward();
+        ballInFront(1f, 0.1f, 10);
+        intake.update(false);
+        assertTrue(intake.isForward());
+    }
 }

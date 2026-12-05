@@ -24,6 +24,9 @@ public class IntakeNectar {
     public static double POWER_SAVE_TRIGGER_AMPS = 6; // if we are drawing more amps than this, trigger power save
     public static double POWER_SAVE_TRIGGER_VELOCITY = 0; // if we have a tps less than this, trigger power save
     public static double HOLD_POWER = 0.0; // minimum power for balls to not fall out of intake
+    public static double BALL_PRESENT_MM = 40; // color sensor proximity under this means a ball is in front of it
+    public static double COLOR_DOMINANCE = 1.3; // a channel must exceed the other by this factor to call a color
+    public static double EJECT_TIME_MS = 400; // how long to run the intake in reverse to spit out a wrong-color ball
 
     /** end configurables **/
 
@@ -33,6 +36,7 @@ public class IntakeNectar {
         POWER_SAVE, // saving intake power
         HOLD, // intake partially powered, just enough to keep balls in but save power
         REVERSE, // intake full power reverse
+        EJECT, // reversing to spit out a wrong-color ball, then back to FORWARD
     }
 
     public enum PowerSaveTrigger {
@@ -41,6 +45,19 @@ public class IntakeNectar {
         SENSORS,
         NOT_TRIGGERED
     }
+
+    public enum BallColor { RED, BLUE, UNKNOWN }
+
+    public enum Alliance {
+        RED(BallColor.RED), BLUE(BallColor.BLUE);
+
+        final BallColor ballColor;
+
+        Alliance(BallColor ballColor) { this.ballColor = ballColor; }
+
+        public static Alliance of(boolean isBlueTeam) { return isBlueTeam ? BLUE : RED; }
+    }
+
 
     private State state = State.OFF;
     private final Timer powerSaveWaitTimer;
@@ -62,7 +79,8 @@ public class IntakeNectar {
                 .readCurrent(ReadPeriod.millis(() -> POWER_SAVE_CHECK_INTERVAL)) // one read per power-save check
                 .writePolicy(new WritePolicy(PRIORITY_MULTIPLIER, 100)));
 
-        colorSensor = new ColorSensorDevice(io, "colorSensor", new ColorSensorDevice.Config()); // default settings
+        colorSensor = new ColorSensorDevice(io, "colorSensor", new ColorSensorDevice.Config()
+                .distanceReads(ReadPeriod.everyCycle())); // proximity tells us a ball is in front of the sensor
 
         sensor0 = new ProximitySensorDevice(io, "nectarSensor0", ReadPeriod.everyCycle());
         sensor1 = new ProximitySensorDevice(io, "nectarSensor1",  ReadPeriod.everyCycle());
@@ -71,8 +89,57 @@ public class IntakeNectar {
         powerSaveWaitTimer = new Timer();
         powerSaveCheckTimer = new Timer();
     }
+
+    private Alliance alliance = null; // null = accept every color (tuners, tests)
+    private final Timer ejectTimer = new Timer();
+
+    /** from now on, eject any ball that is not this alliance's color */
+    public void acceptOnly(Alliance alliance) {
+        if (alliance == null) throw new IllegalArgumentException("alliance must not be null; use acceptAll()");
+        this.alliance = alliance;
+    }
+
+    /** stop ejecting by color */
+    public void acceptAll() { alliance = null; }
+
+    /** RED or BLUE when one channel exceeds the other by {@code dominance}x, otherwise UNKNOWN (never guesses) */
+    static BallColor classify(float red, float blue, double dominance) {
+        if (red > blue * dominance) return BallColor.RED;
+        if (blue > red * dominance) return BallColor.BLUE;
+        return BallColor.UNKNOWN;
+    }
+
+    /** color of the ball in front of the color sensor, UNKNOWN when none is there or the color is ambiguous */
+    public BallColor getBallColor() {
+        if (colorSensor.distanceMm().value() > BALL_PRESENT_MM) return BallColor.UNKNOWN;
+        ColorSensorDevice.ColorReading c = colorSensor.color();
+        return classify(c.red(), c.blue(), COLOR_DOMINANCE);
+    }
+
+    private boolean isWrongColor() {
+        if (alliance == null) return false;
+        BallColor ball = getBallColor();
+        if (ball == BallColor.UNKNOWN) return false;
+        return ball != alliance.ballColor;
+    }
+
+    private void eject() {
+        motor.setPower(-1);
+        state = State.EJECT;
+        ejectTimer.reset();
+    }
+
     public void update(boolean overridePowerSave) { // need to continuously update for power save function and caching
+        // while launching, balls passing the sensor are ones we already accepted
+        boolean takingBalls = state == State.FORWARD || state == State.POWER_SAVE || state == State.HOLD;
+        if (takingBalls && !overridePowerSave && isWrongColor()) {
+            eject();
+            return;
+        }
         switch (state) {
+            case EJECT:
+                if (ejectTimer.milliseconds() >= EJECT_TIME_MS) forward();
+                break;
             case OFF:
                 off();
                 break;
