@@ -82,6 +82,7 @@ public class IntakeNectar {
                     if (isFull()) {
                         powerSaveTrigger = PowerSaveTrigger.SENSORS;
                         enablePowerSave();
+                        return;
                     }
                     if (powerSaveCheckTimer.milliseconds() >= POWER_SAVE_CHECK_INTERVAL) {
                         // now we check which of our power save triggers hit

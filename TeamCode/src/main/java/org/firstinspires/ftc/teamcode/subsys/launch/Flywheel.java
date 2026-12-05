@@ -57,7 +57,7 @@ public class Flywheel {
         if (setpointTPS == 0) {
             newPower = 0.0;
         } else {
-            newPower = prescience.calc(setpointTPS, currentTPS, reading.nanoTime()); // time the velocity was measured, not now
+            newPower = prescience.calc(setpointTPS, currentTPS, voltage);
         }
 
         double clippedPower = Range.clip(newPower, -1.0, 1.0);

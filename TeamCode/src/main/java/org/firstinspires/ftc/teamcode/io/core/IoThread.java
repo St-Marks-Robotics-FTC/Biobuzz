@@ -112,10 +112,7 @@ public final class IoThread implements IoRegistry {
      */
     public synchronized void start() {
         if (lifecycle != Lifecycle.NEW) throw new IllegalStateException("I/O thread is " + lifecycle + ", expected NEW");
-        scheduler = new WriteScheduler(devices, System::nanoTime);
-        readAll();
-        synchronized (cycleLock) { completedCycles++; }
-        scheduler.runAll();
+        runFirstCycle();
 
         opModeManager = OpModeManagerImpl.getOpModeManagerOfActivity(AppUtil.getInstance().getActivity());
         if (opModeManager == null) throw new IllegalStateException("no OpModeManager: the I/O thread can only run inside an OpMode");
@@ -124,6 +121,17 @@ public final class IoThread implements IoRegistry {
         thread = new Thread(this::runLoop, TAG);
         lifecycle = Lifecycle.RUNNING;
         thread.start();
+    }
+
+    /**
+     * One full cycle on the calling thread: every due read, then every pending write with no budget. {@link #start()}
+     * runs it before spawning the I/O thread; package-private so tests can run the same cycle without a thread.
+     */
+    void runFirstCycle() {
+        scheduler = new WriteScheduler(devices, System::nanoTime);
+        readAll();
+        synchronized (cycleLock) { completedCycles++; }
+        scheduler.runAll();
     }
 
     /**

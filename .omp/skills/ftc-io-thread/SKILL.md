@@ -42,3 +42,11 @@ Pedro integration: `PinpointDevice` wraps Pedro's `PinpointLocalizer`, `MecanumD
 ## Verify
 
 `./gradlew :TeamCode:compileDebugJavaWithJavac --offline -q`; scheduler/ReadPeriod unit tests: `JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew :TeamCode:testDebugUnitTest --offline` (system JDK 27 breaks Gradle 9.1 build-script compilation). On-robot timing (I/O cycle ms telemetry) must be checked by the user.
+
+## Testing subsystems without a robot
+
+Unit tests build real subsystems on fake hardware (`./gradlew :TeamCode:testDebugUnitTest`):
+- `io.core.IoHarness` (test source) is an `IoThread` over a `FakeHardwareMap` that is never started. Build the subsystem on `h.io`, set what the fakes read (`h.motor("name").velocity`, `h.pin("name").setObjectDetected(true)`, `h.hub("Expansion Hub 2").volts`), call `h.cycle()` (one read + write cycle on the test thread), then assert on what the fakes recorded (`h.servo("name").position`, `h.motor("name").power`).
+- Fakes live in `testutil/` (`FakeMotor`, `FakeServo`, `FakePin`, `FakeColorSensor`, `FakeHub`, `FakeLimelight`, `FakeLLResult`, `FakeFollower`). Classes that cannot be constructed off-robot are built with `Allocator.allocate` (skips constructors and field initializers, so set fields in a `create()` factory).
+- Current reads only refresh when their `ReadPeriod` is due; set the `POWER_SAVE_CHECK_INTERVAL`-style tunable to 0 in a test to read every cycle. Wrap tunables with `Statics.snapshot(...)` and restore in `@After`.
+- `StepsRig` wires a Robot, fake follower and fake camera into `AutoContext`/`RobotSteps`.

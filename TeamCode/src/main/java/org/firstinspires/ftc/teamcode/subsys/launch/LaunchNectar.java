@@ -43,7 +43,7 @@ public class LaunchNectar {
     }
 
     public void update(Field.ScoringData scoringData, double voltage) {
-        flywheel.update(scoringData.pollenIdealRPM(), voltage);
+        flywheel.update(scoringData.nectarIdealRPM(), voltage);
 
         updateLaunch();
     }

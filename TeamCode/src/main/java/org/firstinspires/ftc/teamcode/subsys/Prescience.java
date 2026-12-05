@@ -24,7 +24,12 @@ public class Prescience {
         this.kV = kV;
     }
 
+    /**
+     * @param voltage battery voltage in volts, used to scale the output toward {@link #CALIBRATION_VOLTAGE}
+     * @throws IllegalArgumentException if voltage is not positive (the compensation would be infinite or NaN)
+     */
     public double calc(double target, double current, double voltage) {
+        if (!(voltage > 0)) throw new IllegalArgumentException("battery voltage must be positive, got " + voltage);
         double voltageCompensation = CALIBRATION_VOLTAGE / voltage;
 
         // calculate feedforward based off of friction variables

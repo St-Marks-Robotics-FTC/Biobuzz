@@ -101,7 +101,7 @@ public class Field {
             double tan = Math.tan(angle);
 
             double denom = 2 * cos * cos * (d * tan - h);
-            if (denom <= 0) return null;
+            // the ballistic result below is not used yet; an unsolvable shot (NaN here) must not abort scoring data
 
             double v = Math.sqrt((g * d * d) / denom);
             double RPM = velocityToRPM(v);
@@ -131,10 +131,7 @@ public class Field {
             //Compute required projectile speed ignoring robot motion
             double cosAngle = Math.cos(angle);
             double denom = 2 * cosAngle * cosAngle * (d * Math.tan(angle) - h);
-            if (denom <= 0) {
-                // No physical solution possible
-                return null;
-            }
+            // the ballistic result below is not used yet; an unsolvable shot (NaN here) must not abort scoring data
             double vReq = Math.sqrt(g * d * d / denom);
 
             //Compute required field-frame velocity vector
