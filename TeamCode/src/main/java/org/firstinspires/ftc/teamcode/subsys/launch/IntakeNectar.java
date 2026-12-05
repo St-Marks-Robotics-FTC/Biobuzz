@@ -24,6 +24,7 @@ public class IntakeNectar {
     public static double POWER_SAVE_TRIGGER_AMPS = 6; // if we are drawing more amps than this, trigger power save
     public static double POWER_SAVE_TRIGGER_VELOCITY = 0; // if we have a tps less than this, trigger power save
     public static double HOLD_POWER = 0.0; // minimum power for balls to not fall out of intake
+    public static long READ_MILLIS = 50;
 
     /** end configurables **/
 
@@ -62,11 +63,11 @@ public class IntakeNectar {
                 .readCurrent(ReadPeriod.millis(() -> POWER_SAVE_CHECK_INTERVAL)) // one read per power-save check
                 .writePolicy(new WritePolicy(PRIORITY_MULTIPLIER, 100)));
 
-        colorSensor = new ColorSensorDevice(io, "colorSensor", new ColorSensorDevice.Config()); // default settings
+        colorSensor = new ColorSensorDevice(io, "colorSensor", new ColorSensorDevice.Config().colorReads(ReadPeriod.millis(50))); // default settings
 
-        sensor0 = new ProximitySensorDevice(io, "nectarSensor0", ReadPeriod.everyCycle());
-        sensor1 = new ProximitySensorDevice(io, "nectarSensor1",  ReadPeriod.everyCycle());
-        sensor2 = new ProximitySensorDevice(io, "nectarSensor2", ReadPeriod.everyCycle());
+        sensor0 = new ProximitySensorDevice(io, "nectarSensor0", ReadPeriod.millis(READ_MILLIS));
+        sensor1 = new ProximitySensorDevice(io, "nectarSensor1",  ReadPeriod.millis(READ_MILLIS));
+        sensor2 = new ProximitySensorDevice(io, "nectarSensor2", ReadPeriod.millis(READ_MILLIS));
 
         powerSaveWaitTimer = new Timer();
         powerSaveCheckTimer = new Timer();
