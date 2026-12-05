@@ -35,6 +35,8 @@ public final class IoThread implements IoRegistry {
     public static long IO_WRITE_BUDGET_MS = 10; // per I/O cycle: lower-score writes wait for the next cycle once this is spent
     public static long IO_STALL_TIMEOUT_MS = 500; // crash the OpMode if the I/O thread finishes no cycle for this long
     public static double STALENESS_REDUCTION = 1; // ms of waiting that doubles a pending write's score; higher values make waiting matter less
+    public static double MOTOR_WRITE_DEADBAND = 0.01; // motor power changes smaller than this are not sent (a stop to exactly 0 always is); every skipped write saves a ~2 ms Lynx command
+    public static double SERVO_WRITE_DEADBAND = 0.002; // servo position changes smaller than this are not sent (moves to exactly 0 or 1 always are)
     public static boolean SOFT_SCHEDULING = false; // if true: write a device past its max staleness even when the write budget is spent
 
     /** end configurables **/

@@ -146,7 +146,9 @@ public final class MotorDevice extends IoDevice {
     @Override
     double pendingChange() {
         if (commandedZeroPower != ioWrittenZeroPower || Double.isNaN(ioWrittenPower)) return 1;
-        return Math.abs(commandedPower - ioWrittenPower) / 2; // power spans [-1, 1]; halve so a full reversal scores 1
+        double change = Math.abs(commandedPower - ioWrittenPower);
+        if (commandedPower != 0 && change < IoThread.MOTOR_WRITE_DEADBAND) return 0; // PID jitter: not worth a Lynx command
+        return change / 2; // power spans [-1, 1]; halve so a full reversal scores 1
     }
 
     @Override

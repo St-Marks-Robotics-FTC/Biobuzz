@@ -45,7 +45,9 @@ public final class ServoDevice extends IoDevice {
     @Override
     double pendingChange() {
         if (Double.isNaN(ioWrittenPosition)) return 1;
-        return Math.abs(commandedPosition - ioWrittenPosition);
+        double change = Math.abs(commandedPosition - ioWrittenPosition);
+        if (commandedPosition != 0 && commandedPosition != 1 && change < IoThread.SERVO_WRITE_DEADBAND) return 0; // jitter: not worth a Lynx command
+        return change;
     }
 
     @Override
