@@ -165,7 +165,7 @@ public class Vision {
         VisionFix.Config config = new VisionFix.Config(
                 Tunables.visionHivePivotY, Tunables.visionHivePivotHeight,
                 Math.toRadians(Tunables.visionTiltOffsetDeg), Math.toRadians(Tunables.visionHeadingOffsetDeg),
-                Tunables.visionHeadingLock,
+                Tunables.visionHeadingLock, Math.toRadians(Tunables.visionHeadingLockMaxDeg),
                 Tunables.visionCameraErrorForward, Tunables.visionCameraErrorLeft,
                 isRed ? Tunables.visionRedBiasX : Tunables.visionBlueBiasX,
                 isRed ? Tunables.visionRedBiasY : Tunables.visionBlueBiasY);

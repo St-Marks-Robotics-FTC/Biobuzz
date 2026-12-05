@@ -93,6 +93,7 @@ public class Tunables {
     public static double visionTiltOffsetDeg = 0; // deg, added to the tilt read from the camera orientation (fit: 0 +- 2)
     public static double visionHeadingOffsetDeg = -0.82; // deg, added to the un-tilted vision yaw
     public static double visionHeadingLock = 1; // 0 = trust vision yaw, 1 = pivot the pose about the tags to the robot heading at capture
+    public static double visionHeadingLockMaxDeg = 15; // deg, the lock is skipped when odometry heading differs from the vision yaw by more (bad start pose); the vision yaw is trusted then
     public static double visionHeadingLagMs = 120; // ms from the camera capturing a frame to update() seeing it (best fit vs odometry)
     public static double visionMaxHiveTiltDeg = 50; // deg, frames with a larger |tilt| are garbage (real tilt is ~28 +- 4)
 

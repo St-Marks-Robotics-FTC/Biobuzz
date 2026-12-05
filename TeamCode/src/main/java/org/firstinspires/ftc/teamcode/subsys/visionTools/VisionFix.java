@@ -11,18 +11,20 @@ public final class VisionFix {
         final double tiltOffsetRad;   // added to the measured tilt
         final double headingOffsetRad; // added to the un-tilted vision yaw
         final double lockK;           // 0 = trust vision yaw; 1 = fully trust the supplied robot heading
+        final double lockMaxRad;      // the lock is skipped when the supplied heading is farther than this from the vision yaw (bad odometry heading)
         final double cameraForward;   // camera offset from robot center, robot frame
         final double cameraLeft;
         final double biasX;           // constant field-frame error subtracted at the end
         final double biasY;
 
         public Config(double pivotY, double pivotZ, double tiltOffsetRad, double headingOffsetRad, double lockK,
-                      double cameraForward, double cameraLeft, double biasX, double biasY) {
+                      double lockMaxRad, double cameraForward, double cameraLeft, double biasX, double biasY) {
             this.pivotY = pivotY;
             this.pivotZ = pivotZ;
             this.tiltOffsetRad = tiltOffsetRad;
             this.headingOffsetRad = headingOffsetRad;
             this.lockK = lockK;
+            this.lockMaxRad = lockMaxRad;
             this.cameraForward = cameraForward;
             this.cameraLeft = cameraLeft;
             this.biasX = biasX;
@@ -70,13 +72,19 @@ public final class VisionFix {
         double r20 = -Math.sin(pitch);
         double visionHeading = normalize(Math.atan2(r10, cosPhi * r00 + sinPhi * r20) - Math.PI / 2 + c.headingOffsetRad);
 
+        // The lock pivots the pose about the tags to the supplied heading. That only helps when the supplied heading
+        // is nearly right; a badly wrong odometry heading (bad start pose) would swing the pose by tens of inches,
+        // so then trust the vision yaw instead.
+        boolean lockHeadingAgrees = Math.abs(normalize(visionHeading - headingAtCapture)) <= c.lockMaxRad;
+        double heading = lockHeadingAgrees ? headingAtCapture : visionHeading;
+
         double x = rawX;
-        double lockDistance = avgTagDistance * c.lockK;
+        double lockDistance = lockHeadingAgrees ? avgTagDistance * c.lockK : 0;
         x += lockDistance * (Math.cos(visionHeading) - Math.cos(headingAtCapture));
         y += lockDistance * (Math.sin(visionHeading) - Math.sin(headingAtCapture));
 
-        double cos = Math.cos(headingAtCapture);
-        double sin = Math.sin(headingAtCapture);
+        double cos = Math.cos(heading);
+        double sin = Math.sin(heading);
         x -= c.cameraForward * cos - c.cameraLeft * sin + c.biasX;
         y -= c.cameraForward * sin + c.cameraLeft * cos + c.biasY;
         return new Result(x, y, visionHeading, tilt, zCheck);

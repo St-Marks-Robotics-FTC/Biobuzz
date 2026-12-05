@@ -44,13 +44,14 @@ public class Fusion {
     // one odometry reading and when it was taken
     private static class OdoSample {
         final long timeMs;
-        final double x, y;
+        final double x, y, heading;
         final double vx, vy, omega;
 
-        OdoSample(long timeMs, double x, double y, double vx, double vy, double omega) {
+        OdoSample(long timeMs, double x, double y, double heading, double vx, double vy, double omega) {
             this.timeMs = timeMs;
             this.x = x;
             this.y = y;
+            this.heading = heading;
             this.vx = vx;
             this.vy = vy;
             this.omega = omega;
@@ -73,6 +74,9 @@ public class Fusion {
     private double agreedX, agreedY; // running mean of those agreeing rejected frames, in the current odometry frame
 
     /** debug info **/
+
+    private int headingWrongFrames = 0; // vision frames in a row whose yaw disagrees with the odometry heading
+    private Pose pendingRelocalization; // pose to set odometry to, waiting for takeRelocalization()
 
     private double lastVisionStdX, lastVisionStdY;
     private int acceptedCount = 0;
@@ -102,6 +106,8 @@ public class Fusion {
         odoRejectsInARow = 0;
         lastFusedTime = Long.MIN_VALUE;
         agreeingRejects = 0;
+        headingWrongFrames = 0;
+        pendingRelocalization = null;
         lastVisionStdX = 0;
         lastVisionStdY = 0;
         acceptedCount = 0;
@@ -180,7 +186,7 @@ public class Fusion {
         if (newest != null && newest.timeMs == now) {
             history.removeLast(); // keep one sample per millisecond so interpolation never divides by zero
         }
-        history.addLast(new OdoSample(now, odo.x(), odo.y(), vx, vy, omega));
+        history.addLast(new OdoSample(now, odo.x(), odo.y(), odo.heading(), vx, vy, omega));
     }
 
     private void useVision(Vision.VisionResult result) {
@@ -201,6 +207,17 @@ public class Fusion {
         double visionVarianceX = lastVisionStdX * lastVisionStdX;
         double visionVarianceY = lastVisionStdY * lastVisionStdY;
 
+        // Odometry heading far from the vision yaw for several frames in a row: the start pose heading is wrong.
+        // The yaw is absolute, so jump to it (the heading is wrong even if the position happens to look right).
+        double visionHeadingNow = wrap(result.heading() + wrap(odoPose.heading() - odoThen.heading));
+        boolean headingWrong = Math.abs(wrap(visionHeadingNow - odoPose.heading()))
+                > Math.toRadians(Tunables.fusionRelocalizeHeadingDeg);
+        headingWrongFrames = headingWrong ? headingWrongFrames + 1 : 0;
+        if (headingWrongFrames >= Tunables.fusionRelocalizeFrames) {
+            relocalize(visionEstimateX, visionEstimateY, visionHeadingNow, visionVarianceX, visionVarianceY);
+            return;
+        }
+
         // if the two estimates disagree way more than their uncertainties explain, the frame is probably bad
         boolean tooFarX = filterX.isOutlier(visionEstimateX, visionVarianceX, Tunables.fusionGateSigmas);
         boolean tooFarY = filterY.isOutlier(visionEstimateY, visionVarianceY, Tunables.fusionGateSigmas);
@@ -212,7 +229,8 @@ public class Fusion {
             // wrong (bad start pose, got hit): vision is absolute, so jump to it instead of waiting for the
             // variance to grow.
             if (rejectsAgreeWithEachOther(visionEstimateX, visionEstimateY)) {
-                relocalize(visionVarianceX, visionVarianceY);
+                relocalize(agreedX, agreedY, headingWrong ? visionHeadingNow : odoPose.heading(),
+                        visionVarianceX, visionVarianceY);
                 return;
             }
 
@@ -260,11 +278,13 @@ public class Fusion {
      * Precondition: agreeingRejects >= 1. Postcondition: the filters sit on the streak mean with the latest frame's
      * variance, the streak and reject counters are cleared.
      */
-    private void relocalize(double visionVarianceX, double visionVarianceY) {
-        filterX.reset(agreedX, visionVarianceX);
-        filterY.reset(agreedY, visionVarianceY);
+    private void relocalize(double x, double y, double heading, double visionVarianceX, double visionVarianceY) {
+        filterX.reset(x, visionVarianceX);
+        filterY.reset(y, visionVarianceY);
+        pendingRelocalization = new Pose(x, y, heading);
         agreeingRejects = 0;
         rejectedInARow = 0;
+        headingWrongFrames = 0;
         relocalizedCount++;
         lastResult = "relocalized to vision";
     }
@@ -322,6 +342,7 @@ public class Fusion {
                 return new OdoSample(timeMs,
                         before.x + t * (after.x - before.x),
                         before.y + t * (after.y - before.y),
+                        wrap(before.heading + t * wrap(after.heading - before.heading)),
                         before.vx + t * (after.vx - before.vx),
                         before.vy + t * (after.vy - before.vy),
                         before.omega + t * (after.omega - before.omega));
@@ -329,6 +350,27 @@ public class Fusion {
             before = after;
         }
         return before; // picture is newer than our newest sample, so the newest sample is the closest we have
+    }
+
+    private static double wrap(double radians) {
+        return Math.atan2(Math.sin(radians), Math.cos(radians));
+    }
+
+    /**
+     * The pose odometry must be set to, once, after Fusion decided odometry itself is wrong (bad start pose, got hit);
+     * null when nothing is pending. The caller MUST give it to the follower and then call {@link #odometryReplaced}.
+     */
+    public Pose takeRelocalization() {
+        Pose pose = pendingRelocalization;
+        pendingRelocalization = null;
+        return pose;
+    }
+
+    /** Tell Fusion the follower was set to {@code newOdo}: its odometry history and last pose are in the old frame, so drop them. */
+    public void odometryReplaced(Pose newOdo) {
+        odoPose = newOdo;
+        lastOdoPose = newOdo;
+        history.clear();
     }
 
     // our best guess of where the robot actually is
