@@ -123,7 +123,15 @@ public class Vision {
     // return staleness of the last accepted botpose in milliseconds
     public double getStaleness() { return staleTimer.get(TimeUnit.MILLISECONDS); }
 
-    public VisionResult update(double heading) {
+    /**
+     * Processes the newest Limelight frame.
+     * @param heading robot heading in radians (recorded for capture-time heading lookup)
+     * @param speed   current robot translational speed in in/s, must be finite and >= 0; frames are rejected
+     *                while it exceeds {@link Tunables#visionMaxFrameSpeed} because vision lags odometry
+     * @return the accepted fix, or null (see {@link #getLastRejectReason()})
+     */
+    public VisionResult update(double heading, double speed) {
+        if (!(speed >= 0) || Double.isInfinite(speed)) throw new IllegalArgumentException("speed must be finite and >= 0: " + speed);
         long nowMs = System.nanoTime() / 1000000; // monotonic: HeadingHistory only accepts non-decreasing time
         headingHistory.record(nowMs, heading);
 
@@ -139,6 +147,7 @@ public class Vision {
         if (!isNewFrame(result)) return reject("duplicate frame");
 
         if (result.getBotposeTagCount() < Tunables.minTagCount) return reject("too few tags");
+        if (speed > Tunables.visionMaxFrameSpeed) return reject("moving too fast");
 
         Pose3D botpose3D = result.getBotpose();
         if (botpose3D == null) return reject("no botpose");

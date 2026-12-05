@@ -76,7 +76,7 @@ public abstract class BozoTeleOp extends OpMode {
 
         follower.update();
 
-        vision.update(follower.pose().heading());
+        vision.update(follower.pose().heading(), Math.hypot(follower.velocity().vx, follower.velocity().vy));
         fusion.update(follower.pose(), follower.velocity(), vision.getResult());
 
         Pose fusedPose = fusion.getPose();

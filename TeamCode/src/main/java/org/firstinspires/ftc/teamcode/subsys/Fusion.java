@@ -22,7 +22,7 @@
  * USAGE: Fusion doesn't own the follower or the vision; every loop, the OpMode updates both
  * and hands their data in:
  *   follower.update();
- *   vision.update(follower.pose().heading());
+ *   vision.update(follower.pose().heading(), Math.hypot(follower.velocity().vx, follower.velocity().vy));
  *   fusion.update(follower.pose(), follower.velocity(), vision.getResult());
  *   Pose fused = fusion.getPose();
  */

@@ -102,7 +102,7 @@ public class VisionTuner extends OpMode {
         handleDrive();
 
         Pose odo = follower.pose();
-        Vision.VisionResult fixed = vision.update(odo.heading());
+        Vision.VisionResult fixed = vision.update(odo.heading(), Math.hypot(follower.velocity().vx, follower.velocity().vy));
         recordFrame(odo, fixed);
 
         scheduler.update(loopTimer.nanoseconds());

@@ -108,6 +108,7 @@ public class Tunables {
 
     public static double visionMaxSpeed = 81; // in/s, pedro maxAchievableForwardVelocity
     public static double visionJumpMargin = 4; // in, allowed frame noise
+    public static double visionMaxFrameSpeed = 20; // in/s, frames while driving faster than this are rejected (vision lags odo ~0.1-0.15 s; mean offset jumps above ~20 in/s)
     public static int visionJumpRejectsBeforeReset = 5; // jump-rejected frames before vision re-acquires a moved robot
     public static int minTagCount = 3; // minimum amount of tags seen in a frame necessary to update our botpose
 
