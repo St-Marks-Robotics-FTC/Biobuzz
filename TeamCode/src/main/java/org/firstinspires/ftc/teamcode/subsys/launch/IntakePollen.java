@@ -190,7 +190,28 @@ public class IntakePollen {
         return sensor1.detection().objectDetected()
                 && sensor2.detection().objectDetected()
                 && sensor3.detection().objectDetected()
-                && getCurrent() <= 5.1;
+                && getCurrent() <= 5;
+    }
+
+    public double ballCount() {
+        if (sensor3.detection().objectDetected()
+                && !sensor1.detection().objectDetected()
+                && !sensor2.detection().objectDetected()
+                && getCurrent() <= 5) {
+            return 1;
+        }
+        else if (sensor3.detection().objectDetected()
+                && sensor2.detection().objectDetected()
+                && !sensor1.detection().objectDetected()
+                && getCurrent() <= 5) {
+            return 2;
+        }
+        else if (!isFull()) {
+            return 3;
+        }
+        else {
+            return 4;
+        }
     }
 
     /** getter methods **/
