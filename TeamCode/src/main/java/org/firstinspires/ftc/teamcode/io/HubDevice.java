@@ -22,9 +22,14 @@ public final class HubDevice extends IoDevice {
      * @throws IllegalArgumentException if voltageReads is {@link ReadPeriod#never()}
      */
     public HubDevice(IoThread io, String name, ReadPeriod voltageReads) {
-        super(io, name);
+        this(io, io.hw().get(LynxModule.class, name), name, voltageReads);
+    }
+
+    /** {@link #HubDevice(IoThread, String, ReadPeriod)} on a given hub; lets tests skip the hardware map */
+    HubDevice(IoRegistry registry, LynxModule hub, String name, ReadPeriod voltageReads) {
+        super(registry, name);
         if (!voltageReads.isEnabled()) throw new IllegalArgumentException(name + ": a hub device that never reads does nothing");
-        hub = io.hw().get(LynxModule.class, name);
+        this.hub = hub;
         this.voltageReads = voltageReads;
     }
 

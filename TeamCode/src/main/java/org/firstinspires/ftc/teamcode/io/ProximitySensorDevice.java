@@ -45,9 +45,14 @@ public final class ProximitySensorDevice extends IoDevice {
      * @throws IllegalArgumentException if reads are off
      */
     public ProximitySensorDevice(IoThread io, String name, ReadPeriod reads) {
-        super(io, name);
+        this(io, io.hw().get(DigitalChannel.class, name), name, reads);
+    }
+
+    /** {@link #ProximitySensorDevice(IoThread, String, ReadPeriod)} on a given pin; lets tests skip the hardware map */
+    ProximitySensorDevice(IoRegistry registry, DigitalChannel pin, String name, ReadPeriod reads) {
+        super(registry, name);
         if (!reads.isEnabled()) throw new IllegalArgumentException(name + ": a proximity sensor that never reads does nothing");
-        pin = io.hw().get(DigitalChannel.class, name);
+        this.pin = pin;
         pin.setMode(DigitalChannel.Mode.INPUT);
         this.reads = reads;
     }

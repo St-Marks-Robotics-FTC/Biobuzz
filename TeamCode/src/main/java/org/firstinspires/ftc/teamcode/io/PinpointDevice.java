@@ -48,7 +48,7 @@ public final class PinpointDevice extends IoDevice implements Localizer {
         }
     }
 
-    private final PinpointLocalizer pinpoint; // I/O thread only after start
+    private final Localizer pinpoint; // I/O thread only after start
 
     // loop thread -> I/O thread
     private volatile PoseRequest poseRequest = null;
@@ -68,8 +68,13 @@ public final class PinpointDevice extends IoDevice implements Localizer {
      * The robot must be still.
      */
     public PinpointDevice(IoThread io, PinpointConfig config) {
-        super(io, config.name.get(), WritePolicy.IMMEDIATE, INITIAL_WRITE_ESTIMATE_MILLIS);
-        pinpoint = new PinpointLocalizer(io.hw(), config); // reads once, so a state exists before the thread starts
+        this(io, config.name.get(), new PinpointLocalizer(io.hw(), config));
+    }
+
+    /** {@link #PinpointDevice(IoThread, PinpointConfig)} on a given localizer; lets tests skip the hardware map */
+    PinpointDevice(IoRegistry registry, String name, Localizer pinpoint) {
+        super(registry, name, WritePolicy.IMMEDIATE, INITIAL_WRITE_ESTIMATE_MILLIS);
+        this.pinpoint = pinpoint; // reads once, so a state exists before the thread starts
         sample = new Sample(pinpoint.state(), System.nanoTime(), 0);
         state = sample.state;
     }

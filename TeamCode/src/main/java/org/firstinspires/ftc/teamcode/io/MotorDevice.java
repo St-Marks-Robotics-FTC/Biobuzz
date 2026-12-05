@@ -79,8 +79,13 @@ public final class MotorDevice extends IoDevice {
 
     /** looks up {@code name} as a DcMotorEx, applies direction and RUN_WITHOUT_ENCODER (we run our own control loops) */
     public MotorDevice(IoThread io, String name, Config config) {
-        super(io, name, config.writePolicy, INITIAL_WRITE_ESTIMATE_MILLIS);
-        motor = io.hw().get(DcMotorEx.class, name);
+        this(io, io.hw().get(DcMotorEx.class, name), name, config);
+    }
+
+    /** {@link #MotorDevice(IoThread, String, Config)} on a given motor; lets tests skip the hardware map */
+    MotorDevice(IoRegistry registry, DcMotorEx motor, String name, Config config) {
+        super(registry, name, config.writePolicy, INITIAL_WRITE_ESTIMATE_MILLIS);
+        this.motor = motor;
         motor.setDirection(config.direction);
         motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         readsEncoder = config.readEncoder;

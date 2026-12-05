@@ -22,8 +22,13 @@ public final class ServoDevice extends IoDevice {
      * @throws IllegalArgumentException if initialPosition is outside [0, 1]
      */
     public ServoDevice(IoThread io, String name, double initialPosition, WritePolicy writePolicy) {
-        super(io, name, writePolicy, INITIAL_WRITE_ESTIMATE_MILLIS);
-        servo = io.hw().get(Servo.class, name);
+        this(io, io.hw().get(Servo.class, name), name, initialPosition, writePolicy);
+    }
+
+    /** {@link #ServoDevice(IoThread, String, double, WritePolicy)} on a given servo; lets tests skip the hardware map */
+    ServoDevice(IoRegistry registry, Servo servo, String name, double initialPosition, WritePolicy writePolicy) {
+        super(registry, name, writePolicy, INITIAL_WRITE_ESTIMATE_MILLIS);
+        this.servo = servo;
         setPosition(initialPosition);
     }
 

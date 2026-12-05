@@ -64,9 +64,14 @@ public final class ColorSensorDevice extends IoDevice {
 
     /** @throws IllegalArgumentException if both color and distance reads are off */
     public ColorSensorDevice(IoThread io, String name, Config config) {
-        super(io, name);
+        this(io, io.hw().get(RevColorSensorV3.class, name), name, config);
+    }
+
+    /** {@link #ColorSensorDevice(IoThread, String, Config)} on a given sensor; lets tests skip the hardware map */
+    ColorSensorDevice(IoRegistry registry, RevColorSensorV3 sensor, String name, Config config) {
+        super(registry, name);
         if (!config.colorReads.isEnabled() && !config.distanceReads.isEnabled()) throw new IllegalArgumentException(name + ": a color sensor that never reads does nothing");
-        sensor = io.hw().get(RevColorSensorV3.class, name);
+        this.sensor = sensor;
         if (!Float.isNaN(config.gain)) sensor.setGain(config.gain);
         colorReads = config.colorReads;
         distanceReads = config.distanceReads;

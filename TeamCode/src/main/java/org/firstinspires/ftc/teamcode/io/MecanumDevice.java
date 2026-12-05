@@ -33,7 +33,7 @@ public final class MecanumDevice extends IoDevice implements Drivetrain {
     }
 
     // pure math (maxScaling, interpolateVelocity) is safe from the loop thread; everything else is I/O thread only
-    private final Mecanum mecanum;
+    private final Drivetrain mecanum;
     private final boolean manualBrakeMode;
 
     // loop thread -> I/O thread
@@ -44,9 +44,14 @@ public final class MecanumDevice extends IoDevice implements Drivetrain {
 
     /** builds Pedro's Mecanum, which sets motor directions and FLOAT; that state counts as written */
     public MecanumDevice(IoThread io, MecanumConfig config) {
-        super(io, NAME, WritePolicy.IMMEDIATE, INITIAL_WRITE_ESTIMATE_MILLIS);
-        mecanum = new Mecanum(io.hw(), config);
-        manualBrakeMode = config.manualBrakeMode.get();
+        this(io, new Mecanum(io.hw(), config), config.manualBrakeMode.get());
+    }
+
+    /** {@link #MecanumDevice(IoThread, MecanumConfig)} on a given drivetrain; lets tests skip the hardware map */
+    MecanumDevice(IoRegistry registry, Drivetrain mecanum, boolean manualBrakeMode) {
+        super(registry, NAME, WritePolicy.IMMEDIATE, INITIAL_WRITE_ESTIMATE_MILLIS);
+        this.mecanum = mecanum;
+        this.manualBrakeMode = manualBrakeMode;
         command = new Command(true, DrivePowers.zero(), false); // what the Mecanum constructor left the motors at
         ioWritten = command;
     }
