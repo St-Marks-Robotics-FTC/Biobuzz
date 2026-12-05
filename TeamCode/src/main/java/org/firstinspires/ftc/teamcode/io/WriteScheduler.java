@@ -23,7 +23,9 @@ final class WriteScheduler {
 
     /**
      * Writes pending devices by descending score until {@code budgetNanos} is spent. A device is skipped when its
-     * estimated write no longer fits in what is left. With {@code softScheduling}, devices waiting at least their
+     * estimated write no longer fits in what is left, except the first write of the cycle, which always happens
+     * (so a device slower than the whole budget is still written, overrunning it by one write). With
+     * {@code softScheduling}, devices waiting at least their
      * {@link WritePolicy} max staleness are written first and ignore the budget, so nothing waits forever.
      * @return number of devices written
      * @throws IllegalStateException if a device misreports its pending change or stalenessReductionMillis is not positive
@@ -44,7 +46,8 @@ final class WriteScheduler {
             if (device.writtenThisCycle) continue;
             long remaining = budgetNanos - (clockNanos.getAsLong() - start);
             if (remaining <= 0) break;
-            if (device.estimatedWriteNanos <= remaining) writes += write(device);
+            // the top-scored device always gets its write: a device whose estimate exceeds the whole budget would otherwise never fit and starve
+            if (writes == 0 || device.estimatedWriteNanos <= remaining) writes += write(device);
         }
         return writes;
     }
