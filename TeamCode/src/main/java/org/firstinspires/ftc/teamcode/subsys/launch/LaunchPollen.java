@@ -34,7 +34,7 @@ public class LaunchPollen {
         String ballType = "pollen";
         flywheel = new Flywheel(io, ballType);
         intake = new IntakePollen(io);
-        transfer = new Transfer(io, ballType);
+        transfer = new Transfer(io, true);
         turret = new Turret(io);
 
         launchTimer = new Timer();

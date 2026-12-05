@@ -33,7 +33,7 @@ public class LaunchNectar {
         String ballType = "nectar";
         flywheel = new Flywheel(io, ballType);
         intake = new IntakeNectar(io);
-        transfer = new Transfer(io, ballType);
+        transfer = new Transfer(io, false);
 
         launchTimer = new Timer();
     }

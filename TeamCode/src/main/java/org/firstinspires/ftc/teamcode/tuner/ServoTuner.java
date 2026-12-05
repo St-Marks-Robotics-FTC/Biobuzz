@@ -8,6 +8,7 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.Range;
 
+import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.io.IoThread;
 import org.firstinspires.ftc.teamcode.subsys.Flower;
 import org.firstinspires.ftc.teamcode.subsys.launch.Transfer;
@@ -16,7 +17,8 @@ import org.firstinspires.ftc.teamcode.subsys.launch.Transfer;
 public class ServoTuner extends OpMode {
 
     private enum TuneMode { // order matters for display
-        TRANSFER,
+        POLLEN_TRANSFER,
+        NECTAR_TRANSFER,
         FLOWER,
         UNSELECTED
     }
@@ -25,9 +27,8 @@ public class ServoTuner extends OpMode {
     private boolean isLocked = false;
     private double rightStickAmount;
 
-    private Transfer transfer;
-    private Flower flower;
     private IoThread io;
+    private Robot robot;
 
     private TelemetryManager telemetryM;
     private double JOG_AMOUNT = 0.01; // large adjustments should be made with the joystick anyways
@@ -35,8 +36,7 @@ public class ServoTuner extends OpMode {
     @Override
     public void init() {
         io = new IoThread(hardwareMap);
-        transfer = new Transfer(io, "pollen");
-        flower = new Flower(io);
+        robot = new Robot(io);
         io.start();
 
         telemetryM = PanelsTelemetry.INSTANCE.getTelemetry(); // set up our Panels telemetry manager
@@ -50,19 +50,20 @@ public class ServoTuner extends OpMode {
     public void init_loop() {
         TuneMode mode0 = TuneMode.values()[0];
         TuneMode mode1 = TuneMode.values()[1];
+        TuneMode mode2 = TuneMode.values()[2];
 
         telemetryM.addLine("select your tuning mode using the gamepad:");
         // display servo test modes in order of TestMode enum
         telemetryM.addLine("(A): " + mode0);
         telemetryM.addLine("(B): " + mode1);
-        /*telemetryM.addLine("(X): " + mode2);
-        telemetryM.addLine("(Y): " + mode3);
+        telemetryM.addLine("(X): " + mode2);
+        /*telemetryM.addLine("(Y): " + mode3);
         telemetryM.addLine("(start): " + mode4); */
 
         if (gamepad1.aWasReleased()) { mode = mode0; }
         if (gamepad1.bWasReleased()) { mode = mode1; }
-        /*if (gamepad1.xWasReleased()) { mode = mode2; }
-        if (gamepad1.yWasReleased()) { mode = mode3; }
+        if (gamepad1.xWasReleased()) { mode = mode2; }
+        /*if (gamepad1.yWasReleased()) { mode = mode3; }
         if (gamepad1.startWasReleased()) { mode = mode4; } */
 
         telemetryM.addLine("current testing mode is: " + mode);
@@ -96,12 +97,16 @@ public class ServoTuner extends OpMode {
         telemetryM.addLine("use the d-pad to jog the position");
 
         switch (mode) {
-            case TRANSFER:
-                transfer.setServoRaw(rightStickAmount);
+            case POLLEN_TRANSFER:
+                robot.pollenLaunch.transfer.setServoRaw(rightStickAmount);
+                telemetryM.addData("transfer pos", rightStickAmount);
+                break;
+            case NECTAR_TRANSFER:
+                robot.nectarLaunch.transfer.setServoRaw(rightStickAmount);
                 telemetryM.addData("transfer pos", rightStickAmount);
                 break;
             case FLOWER:
-                flower.setServoRaw(rightStickAmount);
+                robot.flower.setServoRaw(rightStickAmount);
                 telemetryM.addData("flower pos", rightStickAmount);
                 break;
             case UNSELECTED:
