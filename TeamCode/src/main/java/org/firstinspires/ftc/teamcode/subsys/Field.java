@@ -54,7 +54,7 @@ public class Field {
      */
 
     public ScoringData getScoringData(MotionState robotState) {
-        boolean isMoving = Math.sqrt(robotState.velocity().vx + robotState.velocity().vy) > 0.1 * 1/inchesToMeters(1);
+        boolean isMoving = Math.hypot(robotState.velocity().vx, robotState.velocity().vy) > 0.1 * 1/inchesToMeters(1);
         Pose robotPose = robotState.pose();
         boolean isAudienceUp = (robotPose.y() < 72);
         Goal target = getGoal(isAudienceUp);
@@ -92,9 +92,9 @@ public class Field {
         final double angle = 75 * Math.PI/180;
 
         if (!isMoving){
-            double dx = goalXMeters - robotXMeters;
-            double dy = goalYMeters - robotYMeters;
-            double d = Math.hypot(dx, dy);
+            double dxN = goalXMeters - robotXMeters;
+            double dyN = goalYMeters - robotYMeters;
+            double d = Math.hypot(dxN, dyN);
             double h = goalZ - turretZ;
 
             double cos = Math.cos(angle);
@@ -107,7 +107,7 @@ public class Field {
             double RPM = velocityToRPM(v);
 
 
-            double desiredAbsoluteHeading = Math.atan2(dy, dx);
+            double desiredAbsoluteHeading = Math.atan2(dyN, dxN);
             double turretAngle = desiredAbsoluteHeading - robotPose.heading();
         }
         else{
@@ -123,9 +123,9 @@ public class Field {
             double fireY = robotY + robotVy * shotDelay;
 
             //Compute horizontal displacement to goal
-            double dx = goalX - fireX;
-            double dy = goalY - fireY;
-            double d = Math.hypot(dx, dy);
+            double dxM = goalX - fireX;
+            double dyM = goalY - fireY;
+            double d = Math.hypot(dxM, dyM);
             double h = GOAL_Z - SHOOTER_Z;
 
             //Compute required projectile speed ignoring robot motion
@@ -138,7 +138,7 @@ public class Field {
             double vReq = Math.sqrt(g * d * d / denom);
 
             //Compute required field-frame velocity vector
-            double thetaField = Math.atan2(dy, dx);
+            double thetaField = Math.atan2(dyM, dxM);
             double vReqX = vReq * Math.cos(thetaField);
             double vReqY = vReq * Math.sin(thetaField);
 
@@ -160,7 +160,7 @@ public class Field {
 
         double dY = goalY - robotY;
         double dX = goalX - robotX;
-        double angleToGoal = AngleUnit.normalizeRadians(Math.atan2(dY, dX));
+        double angleToGoal = Math.atan2(dY, dX);
         double dToGoal = robotPose.distance(aimPost);
 
         // robot must be on its shooting side of the goal (in front of it, not behind the backboard)
