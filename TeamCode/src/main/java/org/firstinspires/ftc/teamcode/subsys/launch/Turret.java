@@ -12,13 +12,13 @@ public class Turret {
     /** configurables **/
 
     // servo amounts
-    public static double SERVO_MAX_LEFT = 0.975;
-    public static double SERVO_MAX_RIGHT  = 0.02;
+    public static double SERVO_MAX_LEFT = 0.845;
+    public static double SERVO_MAX_RIGHT  = 0.195;
 
     // turret angles (radians)
-    public static double TURRET_MAX_LEFT = Math.toRadians(180);
+    public static double TURRET_MAX_LEFT = Math.toRadians(120);
 
-    public static double TURRET_MAX_RIGHT = Math.toRadians(-180);
+    public static double TURRET_MAX_RIGHT = Math.toRadians(-120);
 
     /** end configurables **/
 
@@ -34,6 +34,7 @@ public class Turret {
     public void updateAngle(double angle) {
         double pos = Range.scale(angle , TURRET_MAX_RIGHT, TURRET_MAX_LEFT, SERVO_MAX_RIGHT, SERVO_MAX_LEFT);
 
+        pos = Range.clip(pos, SERVO_MAX_RIGHT, SERVO_MAX_LEFT);
         servo.setPosition(pos);
 
         lastAngle = angle;

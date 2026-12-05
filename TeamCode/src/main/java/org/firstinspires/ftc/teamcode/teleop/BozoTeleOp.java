@@ -85,7 +85,7 @@ public abstract class BozoTeleOp extends OpMode {
         io.awaitNewCycle(); // fresh readings; the loop runs at the I/O cycle rate
         loopTimer.reset();
 
-        vision.update(robot.pollenTurret.getLastAngle());
+        vision.update(robot.pollenLaunch.turret.getLastAngle());
 
         updateLastScoringData();
         handleDrive();

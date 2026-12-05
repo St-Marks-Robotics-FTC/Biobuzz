@@ -19,7 +19,6 @@ public class Robot {
 
     public LaunchPollen pollenLaunch;
     public LaunchNectar nectarLaunch;
-    public Turret pollenTurret;
     public Light light;
 
     public Flower flower;

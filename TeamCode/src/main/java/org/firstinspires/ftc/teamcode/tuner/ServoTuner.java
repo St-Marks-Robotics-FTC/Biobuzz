@@ -20,6 +20,8 @@ public class ServoTuner extends OpMode {
         POLLEN_TRANSFER,
         NECTAR_TRANSFER,
         FLOWER,
+        TURRET_RAW,
+        TURRET_ANGLE,
         UNSELECTED
     }
 
@@ -51,20 +53,22 @@ public class ServoTuner extends OpMode {
         TuneMode mode0 = TuneMode.values()[0];
         TuneMode mode1 = TuneMode.values()[1];
         TuneMode mode2 = TuneMode.values()[2];
+        TuneMode mode3 = TuneMode.values()[3];
+        TuneMode mode4 = TuneMode.values()[4];
 
         telemetryM.addLine("select your tuning mode using the gamepad:");
         // display servo test modes in order of TestMode enum
         telemetryM.addLine("(A): " + mode0);
         telemetryM.addLine("(B): " + mode1);
         telemetryM.addLine("(X): " + mode2);
-        /*telemetryM.addLine("(Y): " + mode3);
-        telemetryM.addLine("(start): " + mode4); */
+        telemetryM.addLine("(Y): " + mode3);
+        telemetryM.addLine("(start): " + mode4);
 
         if (gamepad1.aWasReleased()) { mode = mode0; }
         if (gamepad1.bWasReleased()) { mode = mode1; }
         if (gamepad1.xWasReleased()) { mode = mode2; }
-        /*if (gamepad1.yWasReleased()) { mode = mode3; }
-        if (gamepad1.startWasReleased()) { mode = mode4; } */
+        if (gamepad1.yWasReleased()) { mode = mode3; }
+        if (gamepad1.startWasReleased()) { mode = mode4; }
 
         telemetryM.addLine("current testing mode is: " + mode);
 
@@ -99,15 +103,24 @@ public class ServoTuner extends OpMode {
         switch (mode) {
             case POLLEN_TRANSFER:
                 robot.pollenLaunch.transfer.setServoRaw(rightStickAmount);
-                telemetryM.addData("transfer pos", rightStickAmount);
+                telemetryM.addData("pollen transfer pos", rightStickAmount);
                 break;
             case NECTAR_TRANSFER:
                 robot.nectarLaunch.transfer.setServoRaw(rightStickAmount);
-                telemetryM.addData("transfer pos", rightStickAmount);
+                telemetryM.addData("nectar transfer pos", rightStickAmount);
                 break;
             case FLOWER:
                 robot.flower.setServoRaw(rightStickAmount);
                 telemetryM.addData("flower pos", rightStickAmount);
+                break;
+            case TURRET_RAW:
+                robot.pollenLaunch.turret.updateRawPos(rightStickAmount);
+                telemetryM.addData("turret pos", rightStickAmount);
+                break;
+            case TURRET_ANGLE:
+                double angle = Range.scale(rightStickAmount, 0.0, 1.0, Math.toRadians(-180), Math.toRadians(180));
+                robot.pollenLaunch.turret.updateAngle(angle);
+                telemetryM.addData("turret angle (degrees)", Math.toDegrees(angle));
                 break;
             case UNSELECTED:
                 throw new RuntimeException("make sure to select a tuning mode before starting!");

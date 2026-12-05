@@ -43,7 +43,7 @@ public class SensorTuner extends LinearOpMode {
                 telemetryM.addData("green", color.green());
                 telemetryM.addData("blue", color.blue());
                 telemetryM.addData("alpha", color.alpha());
-                telemetryM.addData("distance (mm)", robot.nectarLaunch.intake.colorSensor.distanceMm() .value());
+                //telemetryM.addData("distance (mm)", robot.nectarLaunch.intake.colorSensor.distanceMm() .value());
                 telemetryM.addData("I/O cycle (ms)", io.lastCycleMillis());
                 telemetryM.update(telemetry);
             }
