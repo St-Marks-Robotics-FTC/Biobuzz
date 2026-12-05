@@ -190,8 +190,7 @@ public class IntakePollen {
         return sensor1.detection().objectDetected()
                 && sensor2.detection().objectDetected()
                 && sensor3.detection().objectDetected()
-                && getCurrent() <= 5
-                && getCurrent() <= 6;
+                && getCurrent() <= 5.1;
     }
 
     /** getter methods **/
