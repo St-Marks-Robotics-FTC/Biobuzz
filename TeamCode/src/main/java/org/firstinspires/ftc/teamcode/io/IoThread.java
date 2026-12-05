@@ -19,7 +19,8 @@ import java.util.concurrent.locks.LockSupport;
  * Runs every hub and sensor transaction on one background thread, so the OpMode loop never waits on hardware.
  *
  * <p>Each I/O cycle: clear the hubs' bulk caches, read every due device and publish the readings, wake the loop
- * thread ({@link #awaitNewCycle}), then write changed commands by score inside {@link #IO_WRITE_BUDGET_MS}.
+ * thread ({@link #awaitNewCycle}), then write changed commands by score in whatever is left of the target cycle
+ * length ({@link #TELE_TARGET_CYCLE_MS}, or {@link #AUTO_TARGET_CYCLE_MS} after {@link #setAutoScheduling()}).
  *
  * <p>One I/O thread, not one per hub: the SDK holds a single lock per USB/UART link for the whole request/response
  * of every Lynx command, and an RS485-chained Expansion Hub shares the Control Hub's link, so a second hardware
@@ -32,12 +33,13 @@ import java.util.concurrent.locks.LockSupport;
 public final class IoThread implements IoRegistry {
     /** configurables **/
 
-    public static long IO_WRITE_BUDGET_MS = 10; // per I/O cycle: lower-score writes wait for the next cycle once this is spent
+    public static long TELE_TARGET_CYCLE_MS = 20; // target I/O cycle length: writes get what the reads left of it; lower-score writes wait for the next cycle
+    public static long AUTO_TARGET_CYCLE_MS = 25; // same for autonomous, whose loops are generally longer
     public static long IO_STALL_TIMEOUT_MS = 500; // crash the OpMode if the I/O thread finishes no cycle for this long
     public static double STALENESS_REDUCTION = 1; // ms of waiting that doubles a pending write's score; higher values make waiting matter less
     public static double MOTOR_WRITE_DEADBAND = 0.01; // motor power changes smaller than this are not sent (a stop to exactly 0 always is); every skipped write saves a ~2 ms Lynx command
     public static double SERVO_WRITE_DEADBAND = 0.002; // servo position changes smaller than this are not sent (moves to exactly 0 or 1 always are)
-    public static boolean SOFT_SCHEDULING = false; // if true: write a device past its max staleness even when the write budget is spent
+    public static boolean SOFT_SCHEDULING = true; // if true: write a device past its max staleness even when the write budget is spent
 
     /** end configurables **/
 
@@ -229,7 +231,8 @@ public final class IoThread implements IoRegistry {
             cycleLock.notifyAll();
         }
 
-        long budgetNanos = IO_WRITE_BUDGET_MS * 1_000_000L;
+        long targetNanos = (autoScheduling ? AUTO_TARGET_CYCLE_MS : TELE_TARGET_CYCLE_MS) * 1_000_000L;
+        long budgetNanos = targetNanos - (System.nanoTime() - start); // reads (and any publish delay) already spent part of the cycle
         scheduler.runBudgeted(budgetNanos, STALENESS_REDUCTION, autoScheduling || SOFT_SCHEDULING);
         long end = System.nanoTime();
 

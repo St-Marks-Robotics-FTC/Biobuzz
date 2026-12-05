@@ -45,7 +45,7 @@ final class WriteScheduler {
             if (device.score == 0) break; // sorted: everything after this has nothing to write
             if (device.writtenThisCycle) continue;
             long remaining = budgetNanos - (clockNanos.getAsLong() - start);
-            if (remaining <= 0) break;
+            if (remaining <= 0 && writes > 0) break; // out of time; the first write of the cycle still happens below
             // the top-scored device always gets its write: a device whose estimate exceeds the whole budget would otherwise never fit and starve
             if (writes == 0 || device.estimatedWriteNanos <= remaining) writes += write(device);
         }

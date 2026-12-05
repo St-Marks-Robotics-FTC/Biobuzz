@@ -8,7 +8,7 @@ Context: since 2026-11 all hardware traffic runs on `io/IoThread` (skill ftc-io-
 ## Slow I/O cycle
 
 - Find the costly device in `io.status()` "total read"/"total write". Non-bulk reads (motor current, hub voltage, I2C color, Pinpoint) are >= 2 ms each: lengthen their `ReadPeriod`.
-- Lower `Tunables.ioWriteBudgetMs` to shorten cycles (low-score writes wait); `WritePolicy.IMMEDIATE` devices still write every change while `softScheduling` is on.
+- Lower `IoThread.TELE_TARGET_CYCLE_MS` to shorten cycles (low-score writes wait; the top-scored write always happens, so slow reads can still overrun it); `WritePolicy.IMMEDIATE` devices still write every change while `softScheduling` is on.
 
 ## Slow loop compute (historical recipe, BozoAuto 2026-10)
 

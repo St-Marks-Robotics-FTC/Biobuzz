@@ -22,7 +22,7 @@ Devices must be constructed before `io.start()` (register throws after). An `OpM
 
 ## Cycle order and scheduling
 
-reads (clear bulk caches; each device's `readIfDue`) -> publish + wake loop -> writes by score within `Tunables.ioWriteBudgetMs`. Score = `priority * change * (1 + waitingMs / stalenessReduction)`; `softScheduling` forces devices past `WritePolicy` max staleness (`WritePolicy.IMMEDIATE` = 0 ms: drivetrain, Pinpoint pose) through regardless of budget.
+reads (clear bulk caches; each device's `readIfDue`) -> publish + wake loop -> writes by score in what is left of the target cycle (`IoThread.TELE_TARGET_CYCLE_MS` 20 ms, `AUTO_TARGET_CYCLE_MS` 25 ms, like the old master HWScheduler; reads count against it). Score = `priority * change * (1 + waitingMs / stalenessReduction)`; `softScheduling` forces devices past `WritePolicy` max staleness (`WritePolicy.IMMEDIATE` = 0 ms: drivetrain, Pinpoint pose) through regardless of budget.
 
 ## Why one I/O thread (researched 2026-11, SDK 12.0.0 bytecode + gm0)
 
