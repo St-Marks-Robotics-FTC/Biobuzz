@@ -21,8 +21,8 @@
             <Servo name="light" port="1" />
             <DigitalDevice name="pollenSensor0" port="0" />
             <DigitalDevice name="pollenSensor1" port="1" />
-            <DigitalDevice name="pollenSensor2" port="2" />
-            <DigitalDevice name="pollenSensor3" port="3" />
+            <DigitalDevice name="pollenSensor2" port="3" />
+            <DigitalDevice name="pollenSensor3" port="2" />
             <DigitalDevice name="nectarSensor0" port="5" />
             <DigitalDevice name="nectarSensor1" port="6" />
             <DigitalDevice name="nectarSensor2" port="7" />
