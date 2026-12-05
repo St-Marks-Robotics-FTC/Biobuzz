@@ -89,9 +89,9 @@ public abstract class BozoTeleOp extends OpMode {
 
         updateLastScoringData();
         handleDrive();
-        handleFlywheel();
         handleIntake();
         handleShoot();
+        handleFlywheel();
         handleFlower();
 
 
@@ -196,11 +196,15 @@ public abstract class BozoTeleOp extends OpMode {
         if (flywheelOn) {
             if (isManualRPM) {
                 robot.pollenLaunch.flywheel.update(setRPM, robot.getExpansionHubVoltage());
+                robot.nectarLaunch.flywheel.update(setRPM, robot.getExpansionHubVoltage());
+                robot.pollenLaunch.updateLaunch();
+                robot.nectarLaunch.updateLaunch();
             } else { // automatic RPM
-                robot.pollenLaunch.flywheel.update(lastScoringData.pollenIdealRPM(), robot.getExpansionHubVoltage());
+                robot.updateAutoShoot(lastScoringData);
             }
         } else {
             robot.pollenLaunch.flywheel.update(0, robot.getExpansionHubVoltage());
+            robot.nectarLaunch.flywheel.update(0, robot.getExpansionHubVoltage());
         }
     }
 
@@ -231,6 +235,11 @@ public abstract class BozoTeleOp extends OpMode {
             robot.pollenLaunch.stopLaunch();
             endHold();
         }
+        // driver holds left bumper until they want to shoot
+        if (gamepad1.leftBumperWasReleased()) {
+            robot.nectarLaunch.startLaunch();
+            endHold();
+        }
 
         boolean canScore = lastScoringData.canScoreNectar();
 
@@ -248,8 +257,6 @@ public abstract class BozoTeleOp extends OpMode {
             rumbleTimer.reset();
             gamepad1.rumble(150);
         }
-
-        robot.updateAutoShoot(lastScoringData);
 
         lastCanScore = canScore;
     }
