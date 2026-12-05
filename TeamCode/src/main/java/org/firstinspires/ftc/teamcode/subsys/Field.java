@@ -54,7 +54,7 @@ public class Field {
      */
 
     public ScoringData getScoringData(MotionState robotState) {
-        boolean isMoving = Math.sqrt(robotState.velocity().vx + robotState.velocity().vy) > 0.1 * 1/inchesToMeters(1);
+        boolean isMoving = Math.hypot(robotState.velocity().vx, robotState.velocity().vy) > 0.1 * 1/inchesToMeters(1);
         Pose robotPose = robotState.pose();
         boolean isAudienceUp = (robotPose.y() < 72);
         Goal target = getGoal(isAudienceUp);
