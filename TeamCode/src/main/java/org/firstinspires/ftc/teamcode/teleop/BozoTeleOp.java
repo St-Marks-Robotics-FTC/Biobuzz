@@ -249,9 +249,9 @@ public abstract class BozoTeleOp extends OpMode {
             gamepad1.rumble(150);
         }
 
-        lastCanScore = canScore;
+        robot.updateAutoShoot(lastScoringData);
 
-        robot.pollenLaunch.update();
+        lastCanScore = canScore;
     }
 
     private void updateLastScoringData() {

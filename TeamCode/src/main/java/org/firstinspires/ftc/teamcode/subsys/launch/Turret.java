@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.subsys;
+package org.firstinspires.ftc.teamcode.subsys.launch;
 
 import com.bylazar.configurables.annotations.Configurable;
 import com.qualcomm.robotcore.util.Range;

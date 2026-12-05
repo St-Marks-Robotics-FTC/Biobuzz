@@ -5,14 +5,16 @@ import com.pedropathing.utils.Timer;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 
+import org.firstinspires.ftc.teamcode.io.ColorSensorDevice;
 import org.firstinspires.ftc.teamcode.io.IoThread;
 import org.firstinspires.ftc.teamcode.io.MotorDevice;
+import org.firstinspires.ftc.teamcode.io.ProximitySensorDevice;
 import org.firstinspires.ftc.teamcode.io.ReadPeriod;
 import org.firstinspires.ftc.teamcode.io.TimedValue;
 import org.firstinspires.ftc.teamcode.io.WritePolicy;
 
 @Configurable
-public class Intake {
+public class IntakeNectar {
     /** configurables **/
 
     public static double PRIORITY_MULTIPLIER = 1;
@@ -36,6 +38,7 @@ public class Intake {
     public enum PowerSaveTrigger {
         CURRENT,
         VELOCITY,
+        SENSORS,
         NOT_TRIGGERED
     }
 
@@ -48,14 +51,22 @@ public class Intake {
     private long forwardSinceNanos = 0; // when FORWARD began; power save ignores current read before this
 
     private final MotorDevice motor; // writes and reads run on the I/O thread
+    public final ColorSensorDevice colorSensor;
+    public final ProximitySensorDevice sensor0, sensor1, sensor2;
 
-    public Intake(IoThread io, String ballType) {
-        motor = new MotorDevice(io, ballType + "IntakeMotor", new MotorDevice.Config()
+    public IntakeNectar(IoThread io) {
+        motor = new MotorDevice(io, "nectarIntakeMotor", new MotorDevice.Config()
                 .direction(DcMotorSimple.Direction.FORWARD)
                 .zeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT) // don't brake when we turn off the motor
                 .readEncoder() // velocity power-save trigger; free from the bulk read
                 .readCurrent(ReadPeriod.millis(() -> POWER_SAVE_CHECK_INTERVAL)) // one read per power-save check
                 .writePolicy(new WritePolicy(PRIORITY_MULTIPLIER, 100)));
+
+        colorSensor = new ColorSensorDevice(io, "colorSensor", new ColorSensorDevice.Config()); // default settings
+
+        sensor0 = new ProximitySensorDevice(io, "nectarSensor0", ReadPeriod.everyCycle());
+        sensor1 = new ProximitySensorDevice(io, "nectarSensor1",  ReadPeriod.everyCycle());
+        sensor2 = new ProximitySensorDevice(io, "nectarSensor2", ReadPeriod.everyCycle());
 
         powerSaveWaitTimer = new Timer();
         powerSaveCheckTimer = new Timer();
@@ -68,6 +79,10 @@ public class Intake {
             case FORWARD:
                 forward();
                 if (USE_POWER_SAVE && !overridePowerSave) {
+                    if (isFull()) {
+                        powerSaveTrigger = PowerSaveTrigger.SENSORS;
+                        enablePowerSave();
+                    }
                     if (powerSaveCheckTimer.milliseconds() >= POWER_SAVE_CHECK_INTERVAL) {
                         // now we check which of our power save triggers hit
                         // we should ideally do this in order of what reads are the quickest / most accurate
@@ -169,6 +184,12 @@ public class Intake {
         state = State.POWER_SAVE;
         powerSaveWaitTimer.reset();
         motor.setPower(HOLD_POWER); // save power
+    }
+
+    public boolean isFull() {
+        return sensor0.detection().objectDetected()
+                && sensor1.detection().objectDetected()
+                && sensor2.detection().objectDetected();
     }
 
     /** getter methods **/

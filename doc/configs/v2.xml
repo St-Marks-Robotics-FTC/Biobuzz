@@ -7,12 +7,11 @@
             <goBILDA5202SeriesMotor name="nectarIntakeMotor" port="2" />
             <goBILDA5202SeriesMotor name="nectarLaunchMotor" port="3" />
         </LynxModule>
-        <!-- this will probably not work - just want to lay out this config file-->
-        <LynxModule name="Servo Hub" port="3">
+        <ServoHub name="Servo Hub 3" port="3">
             <Servo name="turretServo" port="0" />
             <Servo name="pollenTransferServo" port="1" />
             <Servo name="nectarTransferServo" port="2" />
-        </LynxModule>
+        </ServoHub>
         <LynxModule name="Control Hub" port="173">
             <goBILDA5202SeriesMotor name="frontLeft" port="0" />
             <goBILDA5202SeriesMotor name="frontRight" port="1" />

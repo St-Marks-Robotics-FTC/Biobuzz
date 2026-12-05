@@ -93,7 +93,7 @@ public abstract class AutoOpMode extends OpMode {
         vision.update(robot.pollenTurret.getLastAngle());
         follower.update();
         ctx.updateFlywheel(); // re-run PIDF every loop so RPM actually converges on target
-        robot.pollenLaunch.update(); // advances the shooting state machine and intake power-save
+        robot.pollenLaunch.updateLaunch(); // advances the shooting state machine and intake power-save
         if (sequencer.update() == Sequencer.Status.FINISHED) requestOpModeStop();
         updateHandoff();
 

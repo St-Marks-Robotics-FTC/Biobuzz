@@ -3,8 +3,9 @@ package org.firstinspires.ftc.teamcode.subsys.launch;
 import com.pedropathing.utils.Timer;
 
 import org.firstinspires.ftc.teamcode.io.IoThread;
+import org.firstinspires.ftc.teamcode.subsys.Field;
 
-public class Launch {
+public class LaunchNectar {
     /** configurables **/
 
     public static double INTAKE_STOP_TIME = 80; // time to wait for intake to stop before opening transfer
@@ -25,12 +26,13 @@ public class Launch {
     private final Timer launchTimer;
 
     public Flywheel flywheel;
-    public Intake intake;
+    public IntakeNectar intake;
     public Transfer transfer;
 
-    public Launch(IoThread io, String ballType) {
+    public LaunchNectar(IoThread io) {
+        String ballType = "nectar";
         flywheel = new Flywheel(io, ballType);
-        intake = new Intake(io, ballType);
+        intake = new IntakeNectar(io);
         transfer = new Transfer(io, ballType);
 
         launchTimer = new Timer();
@@ -40,7 +42,13 @@ public class Launch {
         launchState = LaunchState.START_LAUNCH;
     }
 
-    public void update() {
+    public void update(Field.ScoringData scoringData, double voltage) {
+        flywheel.update(scoringData.pollenIdealRPM(), voltage);
+
+        updateLaunch();
+    }
+
+    public void updateLaunch() {
         switch (launchState) {
             case LOCKED:
                 // do nothing

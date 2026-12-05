@@ -8,16 +8,17 @@ import org.firstinspires.ftc.teamcode.io.ReadPeriod;
 import org.firstinspires.ftc.teamcode.subsys.Field;
 import org.firstinspires.ftc.teamcode.subsys.Flower;
 import org.firstinspires.ftc.teamcode.subsys.Light;
-import org.firstinspires.ftc.teamcode.subsys.Turret;
-import org.firstinspires.ftc.teamcode.subsys.launch.Launch;
+import org.firstinspires.ftc.teamcode.subsys.launch.LaunchNectar;
+import org.firstinspires.ftc.teamcode.subsys.launch.Turret;
+import org.firstinspires.ftc.teamcode.subsys.launch.LaunchPollen;
 
 public class Robot {
     private static final long VOLTAGE_READ_PERIOD_MS = 100; // battery voltage moves slowly; each read costs a Lynx command
 
     private final HubDevice expansionHub;
 
-    public Launch pollenLaunch;
-    public Launch nectarLaunch;
+    public LaunchPollen pollenLaunch;
+    public LaunchNectar nectarLaunch;
     public Turret pollenTurret;
     public Light light;
 
@@ -27,10 +28,9 @@ public class Robot {
     public Robot(IoThread io) {
         expansionHub = new HubDevice(io, "Expansion Hub 2", ReadPeriod.millis(VOLTAGE_READ_PERIOD_MS)); // I believe this starts at 2
 
-        pollenLaunch = new Launch(io, "pollen");
-        nectarLaunch = new Launch(io, "nectar");
+        pollenLaunch = new LaunchPollen(io);
+        nectarLaunch = new LaunchNectar(io);
 
-        pollenTurret = new Turret(io);
         flower = new Flower(io);
         light = new Light(io);
     }
@@ -38,12 +38,8 @@ public class Robot {
     public void updateAutoShoot(Field.ScoringData scoringData) {
         double voltage = getExpansionHubVoltage();
 
-        pollenLaunch.flywheel.update(scoringData.pollenIdealRPM(), voltage);
-        nectarLaunch.flywheel.update(scoringData.nectarIdealRPM(), voltage);
-
-        pollenLaunch.update();
-        nectarLaunch.update();
-        pollenTurret.updateAngle(scoringData.turretAngle());
+        pollenLaunch.update(scoringData, voltage);
+        nectarLaunch.update(scoringData, voltage);
 
         flower.update();
     }
