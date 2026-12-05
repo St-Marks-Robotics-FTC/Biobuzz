@@ -37,8 +37,3 @@ android {
         jniLibs.useLegacyPackaging true
     }
 }
-
-dependencies {
-    implementation project(':FtcRobotController')
-    testImplementation 'junit:junit:4.13.2' // pure-logic tests (io scheduling); run with ./gradlew :TeamCode:testDebugUnitTest
-}
