@@ -8,7 +8,7 @@ import com.bylazar.configurables.annotations.Configurable;
 public class Prescience {
     /** configurables **/
 
-    public static double CALIBRATION_VOLTAGE = 12.4; // voltage that prescience was tuned at
+    public static double CALIBRATION_VOLTAGE = 12.72; // voltage that prescience was tuned at
 
     /** end configurables **/
 
