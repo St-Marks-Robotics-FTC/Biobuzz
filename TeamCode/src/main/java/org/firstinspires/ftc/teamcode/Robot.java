@@ -24,11 +24,11 @@ public class Robot {
     public Flower flower;
 
     /** builds every subsystem's devices on {@code io}; call before {@code io.start()} **/
-    public Robot(IoThread io) {
+    public Robot(IoThread io, boolean isBlueTeam) {
         expansionHub = new HubDevice(io, "Expansion Hub 2", ReadPeriod.millis(VOLTAGE_READ_PERIOD_MS)); // I believe this starts at 2
 
         pollenLaunch = new LaunchPollen(io);
-        nectarLaunch = new LaunchNectar(io);
+        nectarLaunch = new LaunchNectar(io, isBlueTeam);
 
         flower = new Flower(io);
         light = new Light(io);

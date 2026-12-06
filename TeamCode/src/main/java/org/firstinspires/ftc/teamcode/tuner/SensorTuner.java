@@ -19,7 +19,7 @@ public class SensorTuner extends LinearOpMode {
     @Override
     public void runOpMode() {
         IoThread io = new IoThread(hardwareMap);
-        Robot robot = new Robot(io);
+        Robot robot = new Robot(io, false);
         io.start();
         TelemetryManager telemetryM = PanelsTelemetry.INSTANCE.getTelemetry();
 

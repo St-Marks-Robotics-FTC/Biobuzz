@@ -41,7 +41,7 @@ public class IntakeNectar {
     public final ColorSensorDevice colorSensor;
     public final ProximitySensorDevice sensor0, sensor1, sensor2;
 
-    public IntakeNectar(IoThread io) {
+    public IntakeNectar(IoThread io, boolean isBlueTeam) {
         motor = new MotorDevice(io, "nectarIntakeMotor", new MotorDevice.Config()
                 .direction(DcMotorSimple.Direction.REVERSE)
                 .zeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT) // don't brake when we turn off the motor

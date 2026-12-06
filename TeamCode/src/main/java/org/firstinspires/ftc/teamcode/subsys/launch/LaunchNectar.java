@@ -29,10 +29,10 @@ public class LaunchNectar {
     public IntakeNectar intake;
     public Transfer transfer;
 
-    public LaunchNectar(IoThread io) {
+    public LaunchNectar(IoThread io, boolean isBlueTeam) {
         String ballType = "nectar";
         flywheel = new Flywheel(io, false);
-        intake = new IntakeNectar(io);
+        intake = new IntakeNectar(io, isBlueTeam);
         transfer = new Transfer(io, false);
 
         launchTimer = new Timer();

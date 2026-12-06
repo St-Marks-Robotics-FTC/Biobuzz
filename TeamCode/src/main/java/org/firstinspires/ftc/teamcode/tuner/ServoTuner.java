@@ -38,7 +38,7 @@ public class ServoTuner extends OpMode {
     @Override
     public void init() {
         io = new IoThread(hardwareMap);
-        robot = new Robot(io);
+        robot = new Robot(io, false);
         io.start();
 
         telemetryM = PanelsTelemetry.INSTANCE.getTelemetry(); // set up our Panels telemetry manager

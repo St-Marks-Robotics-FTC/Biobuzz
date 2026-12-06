@@ -61,7 +61,7 @@ public abstract class BozoTeleOp extends OpMode {
         rumbleTimer = new Timer();
 
         io = new IoThread(hardwareMap);
-        robot = new Robot(io);
+        robot = new Robot(io, isBlueTeam());
         field = new Field(isBlueTeam());
         vision = new Vision(hardwareMap, isBlueTeam());
         follower = Constants.create(io); // drives through follower.manual(); turn-to-goal uses follower.hold()
