@@ -29,7 +29,7 @@ public class FlywheelTuner extends LinearOpMode {
     @Override
     public void runOpMode() {
         IoThread io = new IoThread(hardwareMap);
-        Robot robot = new Robot(io);
+        Robot robot = new Robot(io, false);
         Flywheel flywheel = robot.pollenLaunch.flywheel; // tune the pollen launcher
         flywheel.readCurrent(ReadPeriod.everyCycle()); // tuning only: costs the I/O thread a Lynx command per cycle
         io.start();

@@ -33,15 +33,20 @@ public class IntakeNectar {
         REVERSE, // intake full power reverse
     }
 
-    private State state = State.OFF;
+    private State state = State.OFF; // what the motor is actually doing
     private Timer fullTimer;
     double lastIntakeHoldPower = HOLD_POWER;
+
+    private final boolean isBlueTeam;
+    private boolean ejecting = false; // true while reversing out a wrong-team ball
+    private State resumeState = State.OFF; // while ejecting: the state the robot last asked for, restored when ejecting ends
 
     private final MotorDevice motor; // writes and reads run on the I/O thread
     public final ColorSensorDevice colorSensor;
     public final ProximitySensorDevice sensor0, sensor1, sensor2;
 
-    public IntakeNectar(IoThread io) {
+    public IntakeNectar(IoThread io, boolean isBlueTeam) {
+        this.isBlueTeam = isBlueTeam;
         motor = new MotorDevice(io, "nectarIntakeMotor", new MotorDevice.Config()
                 .direction(DcMotorSimple.Direction.REVERSE)
                 .zeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT) // don't brake when we turn off the motor
@@ -56,7 +61,10 @@ public class IntakeNectar {
         sensor2 = new ProximitySensorDevice(io, "nectarSensor2", ReadPeriod.millis(READ_MILLIS));
         fullTimer = new Timer();
     }
+    /** Call every loop. Ejects wrong-team balls seen at sensor0, otherwise runs the commanded state. */
     public void update(boolean overridePowerSave) { // need to continuously update for power save function and caching
+        updateEject();
+
         switch (state) {
             case OFF:
                 off();
@@ -84,49 +92,87 @@ public class IntakeNectar {
         }
     }
 
+    private void updateEject() {
+        boolean wrongTeamBall = isWrongTeamColor();
+        if (!ejecting && wrongTeamBall && sensor0.detection().objectDetected()) {
+            resumeState = state;
+            ejecting = true;
+            state = State.REVERSE;
+        } else if (ejecting && !wrongTeamBall) {
+            ejecting = false;
+            state = resumeState;
+        }
+    }
+
+    /** True when the sensed ball is the other team's color: more red than blue on blue team, vice versa. */
+    private boolean isWrongTeamColor() {
+        ColorSensorDevice.ColorReading c = colorSensor.color();
+        return isBlueTeam ? c.red() > c.blue() : c.blue() > c.red();
+    }
+
     // we check states to prevent unnecessary writes
 
     public void off() {
-        if (state != State.OFF) {
-            motor.setPower(0);
+        if (ejecting) {
+            resumeState = State.OFF;
+        } else {
             state = State.OFF;
         }
     }
 
     public void forward() {
-        if (state != State.FORWARD) {
-            motor.setPower(1);
+        if (ejecting) {
+            resumeState = State.FORWARD;
+        } else {
             state = State.FORWARD;
         }
     }
 
     public void toggle() {
-        if (state != State.FORWARD) {
-            forward();
+        if (ejecting) {
+            if (resumeState != State.FORWARD) {
+                forward();
+            } else {
+                off();
+            }
         } else {
-            off();
+            if (state != State.FORWARD) {
+                forward();
+            } else {
+                off();
+            }
         }
     }
 
     public void hold() {
-        if (state != State.HOLD) {
-            motor.setPower(HOLD_POWER);
+        if (ejecting) {
+            resumeState = State.HOLD;
+        } else {
             state = State.HOLD;
         }
     }
 
     public void reverse() {
-        if (state != State.REVERSE) {
-            motor.setPower(-1);
+        if (ejecting) {
+            resumeState = State.REVERSE;
+        } else {
             state = State.REVERSE;
         }
     }
 
     public void toggleReverse() {
-        if (state == State.REVERSE) {
-            forward();
+        if (ejecting) {
+            if (resumeState != State.REVERSE) {
+                reverse();
+            } else {
+                forward();
+            }
         } else {
-            reverse();
+            if (state != State.REVERSE) {
+                reverse();
+            } else {
+                forward();
+            }
         }
     }
 
