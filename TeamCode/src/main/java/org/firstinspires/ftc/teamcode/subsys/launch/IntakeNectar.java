@@ -109,6 +109,7 @@ public class IntakeNectar {
             } else if (ejectTimer.milliseconds() >= EJECT_HOLD_MILLIS) {
                 ejecting = false;
                 state = resumeState;
+                fullTimer.reset(); // don't power-save off the instant we resume
             }
         }
     }
