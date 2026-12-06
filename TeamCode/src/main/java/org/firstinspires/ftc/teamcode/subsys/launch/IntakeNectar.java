@@ -65,7 +65,7 @@ public class IntakeNectar {
     }
     /** Call every loop. Ejects wrong-team balls seen at sensor0, otherwise runs the commanded state. */
     public void update(boolean overridePowerSave) { // need to continuously update for power save function and caching
-        if (updateEject()) return; // ejecting owns the motor; the state machine below must not touch it
+        updateEject();
 
         switch (state) {
             case OFF:
