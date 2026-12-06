@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.subsys.launch;
 
+import com.bylazar.configurables.annotations.Configurable;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.util.Range;
@@ -10,6 +11,7 @@ import org.firstinspires.ftc.teamcode.io.ReadPeriod;
 import org.firstinspires.ftc.teamcode.io.WritePolicy;
 import org.firstinspires.ftc.teamcode.subsys.Prescience;
 
+@Configurable
 public class Flywheel {
     /** configurables **/
     public static double PRIORITY_MULTIPLIER = 1; // PIDF makes small power changes, so boost them to keep up with bigger changes
@@ -51,14 +53,13 @@ public class Flywheel {
         lastSetRPM = RPM;
         prescience.updateTerms(FLYWHEEL_kP, FLYWHEEL_kS, FLYWHEEL_kV);
         MotorDevice.EncoderReading reading = launchMotor.encoder();
-        double currentTPS = Math.abs(reading.velocityTps());
-        double setpointTPS = RPMToTPS(RPM);
+        double currentRPM = TPSToRPM(Math.abs(reading.velocityTps()));
         double newPower;
 
-        if (setpointTPS == 0) {
+        if (RPM == 0) {
             newPower = 0.0;
         } else {
-            newPower = prescience.calc(setpointTPS, currentTPS, voltage);
+            newPower = prescience.calc(RPM, currentRPM, voltage);
         }
 
         double clippedPower = Range.clip(newPower, -1.0, 1.0);

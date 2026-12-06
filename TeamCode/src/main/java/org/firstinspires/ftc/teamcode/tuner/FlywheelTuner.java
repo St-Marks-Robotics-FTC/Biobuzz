@@ -109,6 +109,7 @@ public class FlywheelTuner extends LinearOpMode {
 
             }
 
+                telemetryM.addData("flywheel RPM", flywheel.getRPM());
                 telemetryM.addData("flywheel power", flywheel.getPower());
                 telemetryM.addData("flywheel current", flywheel.getCurrent());
                 telemetryM.addData("I/O cycle (ms)", io.lastCycleMillis());

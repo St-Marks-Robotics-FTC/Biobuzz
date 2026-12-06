@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.subsys.launch;
 import com.bylazar.configurables.annotations.Configurable;
 import com.qualcomm.robotcore.util.Range;
 
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.teamcode.io.IoThread;
 import org.firstinspires.ftc.teamcode.io.ServoDevice;
 import org.firstinspires.ftc.teamcode.io.WritePolicy;
@@ -14,8 +15,9 @@ public class Turret {
 
     // servo amounts
     public static double SERVO_MAX_LEFT = 0.863;
-    public static double SERVO_OFFSET = 0;
+    public static double SERVO_OFFSET = 0.03;
     public static double SERVO_MAX_RIGHT  = 0.209;
+    public static double MAX_RANGE_DEGREES = 375;
 
     /** end configurables **/
 
@@ -29,9 +31,10 @@ public class Turret {
     }
 
     public void updateAngle(double angle) {
-        double pos = Range.scale(angle, Math.toRadians(-407.0 / 2.0), Math.toRadians(407.0 / 2.0), 0, 1);
-        pos += SERVO_OFFSET;
+        angle = AngleUnit.normalizeRadians(angle);
 
+        double pos = Range.scale(angle, Math.toRadians(-MAX_RANGE_DEGREES / 2.0), Math.toRadians(MAX_RANGE_DEGREES / 2.0), 0, 1);
+        pos += SERVO_OFFSET;
 
         pos = Range.clip(pos, SERVO_MAX_RIGHT, SERVO_MAX_LEFT);
         servo.setPosition(pos);

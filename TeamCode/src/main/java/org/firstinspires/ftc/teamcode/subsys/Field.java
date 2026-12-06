@@ -172,7 +172,7 @@ public class Field {
         double pollenIdealRPM = getPollenRPM(robotPose, aimPost);
         double nectarIdealRPM = getNectarRPM(robotPose, aimPost);
 
-        double turretAngle = angleToGoal - robotPose.heading(); // account for robot heading
+        double turretAngle = AngleUnit.normalizeRadians(angleToGoal - robotPose.heading()); // account for robot heading
 
         return new ScoringData(canScore, dToGoal, angleToGoal, turretAngle, pollenIdealRPM, nectarIdealRPM);
     }

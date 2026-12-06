@@ -1,10 +1,12 @@
 package org.firstinspires.ftc.teamcode.subsys.launch;
 
+import com.bylazar.configurables.annotations.Configurable;
 import com.pedropathing.utils.Timer;
 
 import org.firstinspires.ftc.teamcode.io.IoThread;
 import org.firstinspires.ftc.teamcode.subsys.Field;
 
+@Configurable
 public class LaunchNectar {
     /** configurables **/
 
@@ -30,7 +32,6 @@ public class LaunchNectar {
     public Transfer transfer;
 
     public LaunchNectar(IoThread io) {
-        String ballType = "nectar";
         flywheel = new Flywheel(io, false);
         intake = new IntakeNectar(io);
         transfer = new Transfer(io, false);
@@ -43,7 +44,7 @@ public class LaunchNectar {
     }
 
     public void update(Field.ScoringData scoringData, double voltage) {
-        flywheel.update(scoringData.pollenIdealRPM(), voltage);
+        flywheel.update(scoringData.nectarIdealRPM(), voltage);
 
         updateLaunch();
     }
@@ -74,7 +75,7 @@ public class LaunchNectar {
                 }
                 break;
             case SHOOTING:
-                if (intake.ballCount() == 0 || launchTimer.milliseconds() >= SHOOTING_TIME) {
+                if (launchTimer.milliseconds() >= SHOOTING_TIME) {
                     // we've waited for all the balls to come through
                     stopLaunch();
                 }

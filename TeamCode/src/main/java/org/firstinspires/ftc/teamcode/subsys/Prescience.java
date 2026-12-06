@@ -1,6 +1,10 @@
 package org.firstinspires.ftc.teamcode.subsys;
 
+import com.bylazar.configurables.annotations.Configurable;
+
 /** like PIDF, but better **/
+
+@Configurable
 public class Prescience {
     /** configurables **/
 

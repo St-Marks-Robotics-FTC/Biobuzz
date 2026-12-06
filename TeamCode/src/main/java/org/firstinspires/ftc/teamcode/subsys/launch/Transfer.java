@@ -1,9 +1,12 @@
 package org.firstinspires.ftc.teamcode.subsys.launch;
 
+import com.bylazar.configurables.annotations.Configurable;
+
 import org.firstinspires.ftc.teamcode.io.IoThread;
 import org.firstinspires.ftc.teamcode.io.ServoDevice;
 import org.firstinspires.ftc.teamcode.io.WritePolicy;
 
+@Configurable
 public class Transfer {
     /** configurables **/
 

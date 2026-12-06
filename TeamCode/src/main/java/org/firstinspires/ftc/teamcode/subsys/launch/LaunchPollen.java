@@ -77,7 +77,7 @@ public class LaunchPollen {
                 }
                 break;
             case SHOOTING:
-                if (intake.ballCount() == 0 || launchTimer.milliseconds() >= SHOOTING_TIME) {
+                if (launchTimer.milliseconds() >= SHOOTING_TIME) {
                     // we've waited for all the balls to come through
                     stopLaunch();
                 }

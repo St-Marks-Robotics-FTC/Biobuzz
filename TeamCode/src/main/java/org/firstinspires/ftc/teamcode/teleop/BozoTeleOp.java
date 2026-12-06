@@ -283,7 +283,8 @@ public abstract class BozoTeleOp extends OpMode {
         double loopTime = loopTimer.get(TimeUnit.MILLISECONDS);
 
         // always output these to telemetry
-        telemetryM.addData("desired RPM", robot.pollenLaunch.flywheel.getLastSetRPM());
+        telemetryM.addData("pollen desired RPM", robot.pollenLaunch.flywheel.getLastSetRPM());
+        telemetryM.addData("nectar desired RPM", robot.nectarLaunch.flywheel.getLastSetRPM());
         telemetryM.addData("loop time (before telemetry)", loopTime);
         telemetryM.addData("I/O cycle (ms)", io.lastCycleMillis());
 
