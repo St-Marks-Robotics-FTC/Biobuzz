@@ -23,8 +23,6 @@ public class IntakeNectar {
     public static double HOLD_POWER = 0.0; // minimum power for balls to not fall out of intake
     public static long READ_MILLIS = 50;
     public static long FULL_DELAY = 100;
-    public static double WRONG_COLOR_MIN = 0.05; // min normalized brightness of the other team's color channel to count as a ball
-    public static double WRONG_COLOR_RATIO = 1.5; // other team's channel must exceed our team's channel by this factor
 
     /** end configurables **/
 
@@ -106,11 +104,10 @@ public class IntakeNectar {
         }
     }
 
+    /** True when the sensed ball is the other team's color: more red than blue on blue team, vice versa. */
     private boolean isWrongTeamColor() {
         ColorSensorDevice.ColorReading c = colorSensor.color();
-        double wrong = isBlueTeam ? c.red() : c.blue();
-        double right = isBlueTeam ? c.blue() : c.red();
-        return wrong >= WRONG_COLOR_MIN && wrong > right * WRONG_COLOR_RATIO;
+        return isBlueTeam ? c.red() > c.blue() : c.blue() > c.red();
     }
 
     // we check states to prevent unnecessary writes
