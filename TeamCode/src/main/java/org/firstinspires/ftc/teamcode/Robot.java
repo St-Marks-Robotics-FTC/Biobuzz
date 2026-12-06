@@ -43,7 +43,9 @@ public class Robot {
         flower.update();
     }
 
+    /** Teleop power save: turns both intakes off when holding 4+ balls. Never acts while either launcher is shooting, since the shot needs intake on. */
     public void updateIntakeOP() {
+        if (pollenLaunch.isLaunching() || nectarLaunch.isLaunching()) return;
         if (pollenLaunch.intake.ballCount() + nectarLaunch.intake.ballCount() >= 4) {
             pollenLaunch.intake.off();
             nectarLaunch.intake.off();
