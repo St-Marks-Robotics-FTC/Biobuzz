@@ -13,31 +13,31 @@ Does NOT belong in Tunables: physical hardware facts (e.g. `Flywheel.TICKS_PER_R
 
 ## Live-reload pattern
 
-Reading a Tunables field once in a constructor only picks up the startup value. Subsystems must re-read tunable fields every tick — e.g. `Flywheel.update()` re-reads `Tunables.flywheel{P,I,D,F}` each call — and the *caller* must invoke `update()` every `loop()`, not just on state changes.
+Reading a Tunables field once in a constructor only picks up the startup value. Subsystems must re-read tunable fields every tick — e.g. `Flywheel.update()` re-reads its `FLYWHEEL_k*` fields each call — and the *caller* must invoke `update()` every `loop()`, not just on state changes.
 
 ## Subsystem shape
 
 ```java
-import static org.firstinspires.ftc.teamcode.Tunables.*;
-
 public class Foo {
     public enum State {OFF, FORWARD, REVERSE} // or OPEN/CLOSED for servos
 
-    private final MotorDevice motor; // or ServoDevice; see skill ftc-io-thread
+    private final SMotor motor; // or SServo; see skill ftc-hw-scheduler
     private State state = State.OFF;
 
-    public Foo(IoThread io) {
-        motor = new MotorDevice(io, "lowercasename", new MotorDevice.Config().direction(DcMotorSimple.Direction.FORWARD)); // name matches the robot config
+    public Foo(HWScheduler scheduler) {
+        motor = new SMotor("lowercasename", PRIORITY_MULTIPLIER, scheduler.hw()); // name matches the robot config
+        scheduler.addDevice(motor);
+        motor.m.setDirection(DcMotorEx.Direction.FORWARD); // one-time config goes straight to motor.m
     }
 
     public State getState() { return state; }
 
-    public void forward() { state = State.FORWARD; motor.setPower(1.0); } // setter mutates state AND records the command (I/O thread writes it)
+    public void forward() { state = State.FORWARD; motor.setPower(1.0); } // setter mutates state AND records the command (the scheduler writes it)
 }
 ```
 
-Minimal one-line comments, no large blocks. Constructor takes `IoThread io` (never `HardwareMap`), builds devices by exact lowercase name before `io.start()`. Setters are verbs (`forward()/reverse()/off()`, `open()/close()`), never JavaBean-style, always state+command together. Readings (`motor.encoder()`, `motor.current()`) are timestamped snapshots from the I/O thread.
+Minimal one-line comments, no large blocks. Constructor takes `HWScheduler scheduler` (use `scheduler.hw()` for the hardware map) and registers each `SMotor`/`SServo` with `scheduler.addDevice`. Setters are verbs (`forward()/reverse()/off()`, `open()/close()`), never JavaBean-style, always state+command together. Reads go straight to `motor.m` (`getVelocity()` is cheap; `getCurrent()` is a Lynx command, so gate it). Servos set their init position in the constructor; `Robot`'s `scheduler.forceUpdate()` writes it.
 
 ## Verify
 
-Unit tests exist only for pure `io/` scheduling logic (`JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew :TeamCode:testDebugUnitTest --offline`). `./gradlew :TeamCode:compileDebugJavaWithJavac -q` after any Tunables/subsys change.
+`./gradlew :TeamCode:compileDebugJavaWithJavac -q` after any subsys change (needs `JAVA_HOME=/usr/lib/jvm/java-21-openjdk`).

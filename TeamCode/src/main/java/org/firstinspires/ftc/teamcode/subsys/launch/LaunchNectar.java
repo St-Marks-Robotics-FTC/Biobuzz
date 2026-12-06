@@ -2,7 +2,7 @@ package org.firstinspires.ftc.teamcode.subsys.launch;
 
 import com.pedropathing.utils.Timer;
 
-import org.firstinspires.ftc.teamcode.io.IoThread;
+import org.firstinspires.ftc.teamcode.hwScheduler.HWScheduler;
 import org.firstinspires.ftc.teamcode.subsys.Field;
 
 public class LaunchNectar {
@@ -29,11 +29,11 @@ public class LaunchNectar {
     public IntakeNectar intake;
     public Transfer transfer;
 
-    public LaunchNectar(IoThread io) {
+    public LaunchNectar(HWScheduler scheduler) {
         String ballType = "nectar";
-        flywheel = new Flywheel(io, ballType);
-        intake = new IntakeNectar(io);
-        transfer = new Transfer(io, false);
+        flywheel = new Flywheel(scheduler, ballType);
+        intake = new IntakeNectar(scheduler);
+        transfer = new Transfer(scheduler, false);
 
         launchTimer = new Timer();
     }

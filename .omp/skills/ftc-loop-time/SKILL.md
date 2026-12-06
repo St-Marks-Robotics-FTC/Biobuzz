@@ -1,22 +1,22 @@
 ---
 name: ftc-loop-time
-description: "Biobuzz FTC OpMode loop or I/O cycle too slow (BozoAuto/BozoTeleOp): telemetry cost, I/O write budget, expensive reads; not general FTC."
+description: "Biobuzz FTC OpMode loop too slow (BozoAuto/BozoTeleOp): telemetry cost, I/O write budget, expensive reads; not general FTC."
 ---
 
-Context: since 2026-11 all hardware traffic runs on `io/IoThread` (skill ftc-io-thread); the loop blocks in `io.awaitNewCycle()`, so loop period = I/O cycle. Hubs are `BulkCachingMode.MANUAL`, cleared once per I/O cycle. Telemetry shows "loop time" (compute only, after the await) and "I/O cycle (ms)"; `io.status()` (debug) lists per-device write/read totals.
+Context: on branch testing/hardware-scheduler all hardware writes go through `hwScheduler/HWScheduler` on the loop thread (skill ftc-hw-scheduler); the loop calls `robot.scheduler.update(loopTimer.nanoseconds())` once per iteration. Telemetry shows "loop time" and "scheduler time"; `scheduler.getStatus()` (debug) lists per-device update totals and staleness.
 
-## Slow I/O cycle
+## Slow loop from hardware
 
-- Find the costly device in `io.status()` "total read"/"total write". Non-bulk reads (motor current, hub voltage, I2C color, Pinpoint) are >= 2 ms each: lengthen their `ReadPeriod`.
-- Lower `IoThread.TELE_TARGET_CYCLE_MS` to shorten cycles (low-score writes wait; the top-scored write always happens, so slow reads can still overrun it); `WritePolicy.IMMEDIATE` devices still write every change while `softScheduling` is on.
+- Find the costly device in `scheduler.getStatus()` "total update time". Every non-bulk read (motor current, hub voltage, I2C color) is >= 2 ms per call on the loop thread: gate or cache it.
+- Lower `HWScheduler.TELE_TARGET_LOOP_LENGTH` to defer low-score writes; devices past max staleness (and the drivetrain, max staleness 0) still write while `SOFT_SCHEDULING` is on.
 
 ## Slow loop compute (historical recipe, BozoAuto 2026-10)
 
 1. **Throttle telemetry** — likeliest culprit (Panels + driver station). Gate `telemetryM.update(telemetry)` behind a `Timer` and `Tunables.telemetryIntervalMillis` (100). `Tunables.isDebugging` defaults true.
-2. **Flywheel**: readings come from the I/O thread's per-cycle encoder snapshot; no caching needed in `Flywheel`.
+2. **Flywheel**: `getVelocity()` comes from the hub's bulk read; no caching needed in `Flywheel`.
 3. **Pose**: call `follower.pose()` once per telemetry push; don't write `HandoffState.pose` every loop, only in `stop()`.
 4. **Loop-time metric**: read the timer *before* reset so it includes telemetry cost; reset in `start()` so init time isn't reported.
-5. Pinpoint I2C is on the I/O thread now; `follower.update()` only latches the newest sample.
+5. Pinpoint I2C is read inside `follower.update()` on the loop thread.
 
 ## Verify
 

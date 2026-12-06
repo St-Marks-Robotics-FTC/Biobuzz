@@ -2,7 +2,7 @@ package org.firstinspires.ftc.teamcode.subsys.launch;
 
 import com.pedropathing.utils.Timer;
 
-import org.firstinspires.ftc.teamcode.io.IoThread;
+import org.firstinspires.ftc.teamcode.hwScheduler.HWScheduler;
 import org.firstinspires.ftc.teamcode.subsys.Field;
 
 public class LaunchPollen {
@@ -30,12 +30,12 @@ public class LaunchPollen {
     public Transfer transfer;
     public Turret turret;
 
-    public LaunchPollen(IoThread io) {
+    public LaunchPollen(HWScheduler scheduler) {
         String ballType = "pollen";
-        flywheel = new Flywheel(io, ballType);
-        intake = new IntakePollen(io);
-        transfer = new Transfer(io, true);
-        turret = new Turret(io);
+        flywheel = new Flywheel(scheduler, ballType);
+        intake = new IntakePollen(scheduler);
+        transfer = new Transfer(scheduler, true);
+        turret = new Turret(scheduler);
 
         launchTimer = new Timer();
     }

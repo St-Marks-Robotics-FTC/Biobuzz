@@ -9,8 +9,6 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 
 import org.firstinspires.ftc.teamcode.Robot;
-import org.firstinspires.ftc.teamcode.io.IoThread;
-import org.firstinspires.ftc.teamcode.io.ReadPeriod;
 import org.firstinspires.ftc.teamcode.subsys.launch.Flywheel;
 
 @TeleOp(name="FlywheelTuner", group="Tuner")
@@ -28,11 +26,9 @@ public class FlywheelTuner extends LinearOpMode {
 
     @Override
     public void runOpMode() {
-        IoThread io = new IoThread(hardwareMap);
-        Robot robot = new Robot(io);
+        Robot robot = new Robot(hardwareMap);
         Flywheel flywheel = robot.pollenLaunch.flywheel; // tune the pollen launcher
-        flywheel.readCurrent(ReadPeriod.everyCycle()); // tuning only: costs the I/O thread a Lynx command per cycle
-        io.start();
+        Timer loopTimer = new Timer();
 
         TelemetryManager telemetryM = PanelsTelemetry.INSTANCE.getTelemetry(); // set up our Panels telemetry manager
 
@@ -50,7 +46,7 @@ public class FlywheelTuner extends LinearOpMode {
         waitForStart();
         try {
             while (opModeIsActive()) {
-                io.awaitNewCycle();
+                loopTimer.reset();
 
                 telemetryM.addLine("select your tuning mode using the gamepad:");
                 telemetryM.addLine("(A): " + mode0);
@@ -111,12 +107,12 @@ public class FlywheelTuner extends LinearOpMode {
 
                 telemetryM.addData("flywheel power", flywheel.getPower());
                 telemetryM.addData("flywheel current", flywheel.getCurrent());
-                telemetryM.addData("I/O cycle (ms)", io.lastCycleMillis());
+                telemetryM.addData("scheduler time (ms)", robot.scheduler.update(loopTimer.nanoseconds()));
 
                 telemetryM.update(telemetry); // update our telemetry
             }
         } finally {
-            io.stop();
+            robot.scheduler.forceUpdate(); // flush the last commands
         }
     }
 }

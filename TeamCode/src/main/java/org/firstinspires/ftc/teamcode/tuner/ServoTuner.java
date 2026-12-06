@@ -4,12 +4,12 @@ package org.firstinspires.ftc.teamcode.tuner;
 
 import com.bylazar.telemetry.PanelsTelemetry;
 import com.bylazar.telemetry.TelemetryManager;
+import com.pedropathing.utils.Timer;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.Range;
 
 import org.firstinspires.ftc.teamcode.Robot;
-import org.firstinspires.ftc.teamcode.io.IoThread;
 import org.firstinspires.ftc.teamcode.subsys.Flower;
 import org.firstinspires.ftc.teamcode.subsys.launch.Transfer;
 
@@ -29,17 +29,16 @@ public class ServoTuner extends OpMode {
     private boolean isLocked = false;
     private double rightStickAmount;
 
-    private IoThread io;
     private Robot robot;
+    private Timer loopTimer;
 
     private TelemetryManager telemetryM;
     private double JOG_AMOUNT = 0.01; // large adjustments should be made with the joystick anyways
 
     @Override
     public void init() {
-        io = new IoThread(hardwareMap);
-        robot = new Robot(io);
-        io.start();
+        robot = new Robot(hardwareMap);
+        loopTimer = new Timer();
 
         telemetryM = PanelsTelemetry.INSTANCE.getTelemetry(); // set up our Panels telemetry manager
 
@@ -77,7 +76,7 @@ public class ServoTuner extends OpMode {
 
     @Override
     public void loop() {
-        io.awaitNewCycle();
+        loopTimer.reset();
         if (gamepad1.rightBumperWasPressed()) isLocked = !isLocked;
 
         if (!isLocked) {
@@ -126,11 +125,13 @@ public class ServoTuner extends OpMode {
                 throw new RuntimeException("make sure to select a tuning mode before starting!");
         }
 
+        robot.scheduler.update(loopTimer.nanoseconds());
+
         telemetryM.update(telemetry);
     }
 
     @Override
     public void stop() {
-        if (io != null) io.stop();
+        if (robot != null) robot.scheduler.forceUpdate(); // flush the last commands
     }
 }

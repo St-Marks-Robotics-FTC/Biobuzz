@@ -12,7 +12,6 @@ import com.qualcomm.robotcore.util.Range;
 
 import org.firstinspires.ftc.teamcode.HandoffState;
 import org.firstinspires.ftc.teamcode.Robot;
-import org.firstinspires.ftc.teamcode.io.IoThread;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.subsys.Field;
 import org.firstinspires.ftc.teamcode.subsys.Vision;
@@ -34,7 +33,6 @@ public abstract class BozoTeleOp extends OpMode {
     /** end configurables **/
 
     protected abstract boolean isBlueTeam();
-    private IoThread io;
     private Robot robot;
     private Field field;
     private Vision vision;
@@ -52,6 +50,7 @@ public abstract class BozoTeleOp extends OpMode {
     private Field.ScoringData lastScoringData;
     private boolean lastCanScore = false;
     private long previousNanoTime = 0L;
+    private double schedulerMillis; // time the hardware scheduler took last loop
 
     @Override
     public void init() {
@@ -60,16 +59,14 @@ public abstract class BozoTeleOp extends OpMode {
 
         rumbleTimer = new Timer();
 
-        io = new IoThread(hardwareMap);
-        robot = new Robot(io);
+        robot = new Robot(hardwareMap);
         field = new Field(isBlueTeam());
         vision = new Vision(hardwareMap, isBlueTeam());
-        follower = Constants.create(io); // drives through follower.manual(); turn-to-goal uses follower.hold()
+        follower = Constants.create(robot.scheduler); // drives through follower.manual(); turn-to-goal uses follower.hold()
 
         follower.setPose(HandoffState.pose);
 
         robot.pollenLaunch.transfer.close();
-        io.start();
 
         telemetryM.addLine("init time: " + loopTimer.milliseconds() + "ms");
         telemetryM.update(telemetry);
@@ -82,7 +79,6 @@ public abstract class BozoTeleOp extends OpMode {
 
     @Override
     public void loop() {
-        io.awaitNewCycle(); // fresh readings; the loop runs at the I/O cycle rate
         loopTimer.reset();
 
         vision.update(robot.pollenLaunch.turret.getLastAngle());
@@ -101,12 +97,14 @@ public abstract class BozoTeleOp extends OpMode {
 
         follower.update();
 
+        schedulerMillis = robot.scheduler.update(loopTimer.nanoseconds()); // write hardware with whatever time is left in the loop
+
         updateTelemetry();
     }
 
     @Override
     public void stop() {
-        if (io != null) io.stop(); // stop the I/O thread and flush the last commands
+        if (robot != null) robot.scheduler.forceUpdate(); // flush the last commands
     }
 
     private void handleDrive() {
@@ -274,7 +272,7 @@ public abstract class BozoTeleOp extends OpMode {
         // always output these to telemetry
         telemetryM.addData("desired RPM", robot.pollenLaunch.flywheel.getLastSetRPM());
         telemetryM.addData("loop time (before telemetry)", loopTime);
-        telemetryM.addData("I/O cycle (ms)", io.lastCycleMillis());
+        telemetryM.addData("scheduler time (ms)", schedulerMillis);
 
         // only output debug values if we're debugging - these kill our loop times
         if (IS_DEBUGGING) {
@@ -297,8 +295,8 @@ public abstract class BozoTeleOp extends OpMode {
                 telemetryM.addLine("lastScoringData is null!");
             }
 
-            // I/O thread
-            telemetryM.addLine(io.status());
+            // hardware scheduler
+            telemetryM.addLine(robot.scheduler.getStatus());
         }
 
         telemetryM.update(telemetry);

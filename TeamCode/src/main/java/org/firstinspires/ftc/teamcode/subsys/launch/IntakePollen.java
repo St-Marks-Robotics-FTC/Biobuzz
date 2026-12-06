@@ -2,16 +2,13 @@ package org.firstinspires.ftc.teamcode.subsys.launch;
 
 import com.bylazar.configurables.annotations.Configurable;
 import com.pedropathing.utils.Timer;
-import com.qualcomm.robotcore.hardware.DcMotor;
-import com.qualcomm.robotcore.hardware.DcMotorSimple;
-import com.qualcomm.robotcore.hardware.DigitalChannel;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
 
-import org.firstinspires.ftc.teamcode.io.IoThread;
-import org.firstinspires.ftc.teamcode.io.MotorDevice;
-import org.firstinspires.ftc.teamcode.io.ProximitySensorDevice;
-import org.firstinspires.ftc.teamcode.io.ReadPeriod;
-import org.firstinspires.ftc.teamcode.io.TimedValue;
-import org.firstinspires.ftc.teamcode.io.WritePolicy;
+
+import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
+import org.firstinspires.ftc.teamcode.hwScheduler.HWScheduler;
+import org.firstinspires.ftc.teamcode.hwScheduler.SMotor;
+import org.firstinspires.ftc.teamcode.subsys.ProximitySensor;
 
 @Configurable
 public class IntakePollen {
@@ -24,7 +21,6 @@ public class IntakePollen {
     public static double POWER_SAVE_TRIGGER_AMPS = 6; // if we are drawing more amps than this, trigger power save
     public static double POWER_SAVE_TRIGGER_VELOCITY = 0; // if we have a tps less than this, trigger power save
     public static double HOLD_POWER = 0.0; // minimum power for balls to not fall out of intake
-    public static long READ_MILLIS = 50;
 
     /** end configurables **/
 
@@ -49,23 +45,22 @@ public class IntakePollen {
     private PowerSaveTrigger powerSaveTrigger = PowerSaveTrigger.NOT_TRIGGERED;
     double lastIntakeHoldPower = HOLD_POWER;
 
-    private long forwardSinceNanos = 0; // when FORWARD began; power save ignores current read before this
+    private final SMotor motor; // writes go through the scheduler, reads go straight to motor.m
+    public final ProximitySensor sensor0, sensor1, sensor2, sensor3;
 
-    private final MotorDevice motor; // writes and reads run on the I/O thread
-    public final ProximitySensorDevice sensor0, sensor1, sensor2, sensor3;
+    public IntakePollen(HWScheduler scheduler) {
+        motor = new SMotor("pollenIntakeMotor", PRIORITY_MULTIPLIER, scheduler.hw());
+        scheduler.addDevice(motor);
 
-    public IntakePollen(IoThread io) {
-        motor = new MotorDevice(io, "pollenIntakeMotor", new MotorDevice.Config()
-                .direction(DcMotorSimple.Direction.FORWARD)
-                .zeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT) // don't brake when we turn off the motor
-                .readEncoder() // velocity power-save trigger; free from the bulk read
-                .readCurrent(ReadPeriod.millis(() -> POWER_SAVE_CHECK_INTERVAL)) // one read per power-save check
-                .writePolicy(new WritePolicy(PRIORITY_MULTIPLIER, 100)));
+        // one-time config, so it doesn't need to be scheduled
+        motor.m.setDirection(DcMotorEx.Direction.FORWARD);
+        motor.m.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.FLOAT); // don't brake when we turn off the motor
+        motor.m.setMode(DcMotorEx.RunMode.RUN_WITHOUT_ENCODER); // we only use the encoder to read velocity
 
-        sensor0 = new ProximitySensorDevice(io, "pollenSensor0", ReadPeriod.millis(READ_MILLIS));
-        sensor1 = new ProximitySensorDevice(io, "pollenSensor1", ReadPeriod.millis(READ_MILLIS));
-        sensor2 = new ProximitySensorDevice(io, "pollenSensor2", ReadPeriod.millis(READ_MILLIS));
-        sensor3 = new ProximitySensorDevice(io, "pollenSensor3", ReadPeriod.millis(READ_MILLIS));
+        sensor0 = new ProximitySensor(scheduler.hw(), "pollenSensor0");
+        sensor1 = new ProximitySensor(scheduler.hw(), "pollenSensor1");
+        sensor2 = new ProximitySensor(scheduler.hw(), "pollenSensor2");
+        sensor3 = new ProximitySensor(scheduler.hw(), "pollenSensor3");
 
         powerSaveWaitTimer = new Timer();
         powerSaveCheckTimer = new Timer();
@@ -138,7 +133,6 @@ public class IntakePollen {
             powerSaveTrigger = PowerSaveTrigger.NOT_TRIGGERED;
             state = State.FORWARD;
             powerSaveCheckTimer.reset();
-            forwardSinceNanos = System.nanoTime();
         }
     }
 
@@ -173,9 +167,7 @@ public class IntakePollen {
     }
 
     public boolean isCurrentTrigger() { // whether our current amps is over our trigger amps
-        TimedValue current = motor.current();
-        if (current.nanoTime() < forwardSinceNanos) return false; // read before we went forward: says nothing about a stall now
-        return current.value() >= POWER_SAVE_TRIGGER_AMPS;
+        return getCurrent() >= POWER_SAVE_TRIGGER_AMPS;
     }
     public boolean isVelocityTrigger() { // whether our current velocity is under our trigger velocity
         return getVelocity() <= POWER_SAVE_TRIGGER_VELOCITY;
@@ -188,29 +180,32 @@ public class IntakePollen {
 
 
     public boolean isFull() {
-        return sensor1.detection().objectDetected()
-                && sensor2.detection().objectDetected()
-                && sensor3.detection().objectDetected()
+        // sensors first: the current read is a Lynx command, so skip it unless all sensors see a ball
+        return sensor1.objectDetected()
+                && sensor2.objectDetected()
+                && sensor3.objectDetected()
                 && getCurrent() <= 5;
     }
 
+    private boolean isFull(double amps) {
+        return sensor1.objectDetected()
+                && sensor2.objectDetected()
+                && sensor3.objectDetected()
+                && amps <= 5;
+    }
+
     public double ballCount() {
-        if (!sensor3.detection().objectDetected()
-                && !sensor1.detection().objectDetected()
-                && !sensor2.detection().objectDetected()
-                && getCurrent() <= 5) {
+        double amps = getCurrent(); // one Lynx command, shared by every check below
+        boolean s1 = sensor1.objectDetected();
+        boolean s2 = sensor2.objectDetected();
+        boolean s3 = sensor3.objectDetected();
+        if (!s3 && !s1 && !s2 && amps <= 5) {
             return 0;
-        } else if (sensor3.detection().objectDetected()
-                && !sensor1.detection().objectDetected()
-                && !sensor2.detection().objectDetected()
-                && getCurrent() <= 5) {
+        } else if (s3 && !s1 && !s2 && amps <= 5) {
             return 1;
-        } else if (sensor3.detection().objectDetected()
-                && sensor2.detection().objectDetected()
-                && !sensor1.detection().objectDetected()
-                && getCurrent() <= 5) {
+        } else if (s3 && s2 && !s1 && amps <= 5) {
             return 2;
-        } else if (!isFull()) {
+        } else if (!isFull(amps)) {
             return 3;
         } else {
             return 4;
@@ -237,6 +232,6 @@ public class IntakePollen {
 
     public PowerSaveTrigger getPowerSaveTrigger() { return powerSaveTrigger; }
     public State getState() { return state; }
-    public double getCurrent() { return motor.current().value(); } // newest intake current in amps
-    public double getVelocity() { return motor.encoder().velocityTps(); } // newest velocity in tps
+    public double getCurrent() { return motor.m.getCurrent(CurrentUnit.AMPS); } // intake current in amps; every call is a Lynx command
+    public double getVelocity() { return motor.m.getVelocity(); } // velocity in tps
 }

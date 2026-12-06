@@ -2,9 +2,8 @@
 
 package org.firstinspires.ftc.teamcode.subsys;
 
-import org.firstinspires.ftc.teamcode.io.IoThread;
-import org.firstinspires.ftc.teamcode.io.ServoDevice;
-import org.firstinspires.ftc.teamcode.io.WritePolicy;
+import org.firstinspires.ftc.teamcode.hwScheduler.HWScheduler;
+import org.firstinspires.ftc.teamcode.hwScheduler.SServo;
 
 public class Light {
     /** configurables **/
@@ -23,10 +22,12 @@ public class Light {
     double VIOLET = 0.721;
     double WHITE = 1.0;
 
-    private final ServoDevice light;
+    private final SServo light;
 
-    public Light(IoThread io) {
-        light = new ServoDevice(io, "light", OFF, new WritePolicy(PRIORITY_MULTIPLIER, 100)); // starts off
+    public Light(HWScheduler scheduler) {
+        light = new SServo("light", PRIORITY_MULTIPLIER, scheduler.hw());
+        scheduler.addDevice(light);
+        light.setPosition(OFF); // starts off
     }
 
     public void off() { light.setPosition(OFF); }

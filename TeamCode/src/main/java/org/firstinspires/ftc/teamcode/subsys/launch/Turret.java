@@ -3,13 +3,14 @@ package org.firstinspires.ftc.teamcode.subsys.launch;
 import com.bylazar.configurables.annotations.Configurable;
 import com.qualcomm.robotcore.util.Range;
 
-import org.firstinspires.ftc.teamcode.io.IoThread;
-import org.firstinspires.ftc.teamcode.io.ServoDevice;
-import org.firstinspires.ftc.teamcode.io.WritePolicy;
+import org.firstinspires.ftc.teamcode.hwScheduler.HWScheduler;
+import org.firstinspires.ftc.teamcode.hwScheduler.SServo;
 
 @Configurable
 public class Turret {
     /** configurables **/
+
+    public static double PRIORITY_MULTIPLIER = 1;
 
     // servo amounts
     public static double SERVO_MAX_LEFT = 0.845;
@@ -22,12 +23,14 @@ public class Turret {
 
     /** end configurables **/
 
-    private final ServoDevice servo;
+    private final SServo servo;
     private double lastAngle;
     private boolean isLocked;
 
-    public Turret(IoThread io) {
-        servo = new ServoDevice(io, "turretServo", 0.5, WritePolicy.DEFAULT); // centered until the first updateAngle
+    public Turret(HWScheduler scheduler) {
+        servo = new SServo("turretServo", PRIORITY_MULTIPLIER, scheduler.hw());
+        scheduler.addDevice(servo);
+        servo.setPosition(0.5); // centered until the first updateAngle
         lastAngle = 0;
     }
 

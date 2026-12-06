@@ -8,23 +8,26 @@ import com.pedropathing.math.Matrix;
 import com.pedropathing.math.Vector2D;
 import com.pedropathing.revhub.drivetrains.MecanumConfig;
 import com.pedropathing.revhub.localizers.PinpointConfig;
+import com.pedropathing.revhub.localizers.PinpointLocalizer;
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
-import org.firstinspires.ftc.teamcode.io.IoThread;
-import org.firstinspires.ftc.teamcode.io.MecanumDevice;
-import org.firstinspires.ftc.teamcode.io.PinpointDevice;
+import org.firstinspires.ftc.teamcode.hwScheduler.HWScheduler;
+import org.firstinspires.ftc.teamcode.hwScheduler.SMecanum;
 
 public class Constants {
     /**
-     * Builds the follower with its Pinpoint and drive motors owned by the I/O thread. Call before {@code io.start()};
-     * recalibrates the Pinpoint IMU (500 ms, robot must be still).
+     * Builds the follower. Its drive motors are written through {@code scheduler} (the caller must keep calling
+     * {@code scheduler.update}); the Pinpoint is read directly by {@code follower.update()}.
+     * Recalibrates the Pinpoint IMU (500 ms, robot must be still).
      */
-    public static Follower create(IoThread io) {
+    public static Follower create(HWScheduler scheduler) {
+        SMecanum drivetrain = new SMecanum(scheduler.hw(), driveConfig);
+        scheduler.addDevice(drivetrain);
         return new Follower(
-                new PinpointDevice(io, localizerConfig),
-                new MecanumDevice(io, driveConfig),
+                new PinpointLocalizer(scheduler.hw(), localizerConfig),
+                drivetrain,
                 new Foresight(foresightConfig)
         );
     }

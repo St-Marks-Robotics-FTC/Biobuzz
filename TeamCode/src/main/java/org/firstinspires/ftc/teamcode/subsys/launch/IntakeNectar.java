@@ -2,16 +2,14 @@ package org.firstinspires.ftc.teamcode.subsys.launch;
 
 import com.bylazar.configurables.annotations.Configurable;
 import com.pedropathing.utils.Timer;
-import com.qualcomm.robotcore.hardware.DcMotor;
-import com.qualcomm.robotcore.hardware.DcMotorSimple;
+import com.qualcomm.hardware.rev.RevColorSensorV3;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
 
-import org.firstinspires.ftc.teamcode.io.ColorSensorDevice;
-import org.firstinspires.ftc.teamcode.io.IoThread;
-import org.firstinspires.ftc.teamcode.io.MotorDevice;
-import org.firstinspires.ftc.teamcode.io.ProximitySensorDevice;
-import org.firstinspires.ftc.teamcode.io.ReadPeriod;
-import org.firstinspires.ftc.teamcode.io.TimedValue;
-import org.firstinspires.ftc.teamcode.io.WritePolicy;
+
+import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
+import org.firstinspires.ftc.teamcode.hwScheduler.HWScheduler;
+import org.firstinspires.ftc.teamcode.hwScheduler.SMotor;
+import org.firstinspires.ftc.teamcode.subsys.ProximitySensor;
 
 @Configurable
 public class IntakeNectar {
@@ -24,7 +22,6 @@ public class IntakeNectar {
     public static double POWER_SAVE_TRIGGER_AMPS = 6; // if we are drawing more amps than this, trigger power save
     public static double POWER_SAVE_TRIGGER_VELOCITY = 0; // if we have a tps less than this, trigger power save
     public static double HOLD_POWER = 0.0; // minimum power for balls to not fall out of intake
-    public static long READ_MILLIS = 50;
 
     /** end configurables **/
 
@@ -49,25 +46,24 @@ public class IntakeNectar {
     private PowerSaveTrigger powerSaveTrigger = PowerSaveTrigger.NOT_TRIGGERED;
     double lastIntakeHoldPower = HOLD_POWER;
 
-    private long forwardSinceNanos = 0; // when FORWARD began; power save ignores current read before this
+    private final SMotor motor; // writes go through the scheduler, reads go straight to motor.m
+    public final RevColorSensorV3 colorSensor;
+    public final ProximitySensor sensor0, sensor1, sensor2;
 
-    private final MotorDevice motor; // writes and reads run on the I/O thread
-    public final ColorSensorDevice colorSensor;
-    public final ProximitySensorDevice sensor0, sensor1, sensor2;
+    public IntakeNectar(HWScheduler scheduler) {
+        motor = new SMotor("nectarIntakeMotor", PRIORITY_MULTIPLIER, scheduler.hw());
+        scheduler.addDevice(motor);
 
-    public IntakeNectar(IoThread io) {
-        motor = new MotorDevice(io, "nectarIntakeMotor", new MotorDevice.Config()
-                .direction(DcMotorSimple.Direction.REVERSE)
-                .zeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT) // don't brake when we turn off the motor
-                .readEncoder() // velocity power-save trigger; free from the bulk read
-                .readCurrent(ReadPeriod.millis(() -> POWER_SAVE_CHECK_INTERVAL)) // one read per power-save check
-                .writePolicy(new WritePolicy(PRIORITY_MULTIPLIER, 100)));
+        // one-time config, so it doesn't need to be scheduled
+        motor.m.setDirection(DcMotorEx.Direction.REVERSE);
+        motor.m.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.FLOAT); // don't brake when we turn off the motor
+        motor.m.setMode(DcMotorEx.RunMode.RUN_WITHOUT_ENCODER); // we only use the encoder to read velocity
 
-        colorSensor = new ColorSensorDevice(io, "colorSensor", new ColorSensorDevice.Config().colorReads(ReadPeriod.millis(50))); // default settings
+        colorSensor = scheduler.hw().get(RevColorSensorV3.class, "colorSensor"); // default settings
 
-        sensor0 = new ProximitySensorDevice(io, "nectarSensor0", ReadPeriod.millis(READ_MILLIS));
-        sensor1 = new ProximitySensorDevice(io, "nectarSensor1",  ReadPeriod.millis(READ_MILLIS));
-        sensor2 = new ProximitySensorDevice(io, "nectarSensor2", ReadPeriod.millis(READ_MILLIS));
+        sensor0 = new ProximitySensor(scheduler.hw(), "nectarSensor0");
+        sensor1 = new ProximitySensor(scheduler.hw(), "nectarSensor1");
+        sensor2 = new ProximitySensor(scheduler.hw(), "nectarSensor2");
 
         powerSaveWaitTimer = new Timer();
         powerSaveCheckTimer = new Timer();
@@ -139,7 +135,6 @@ public class IntakeNectar {
             powerSaveTrigger = PowerSaveTrigger.NOT_TRIGGERED;
             state = State.FORWARD;
             powerSaveCheckTimer.reset();
-            forwardSinceNanos = System.nanoTime();
         }
     }
 
@@ -174,9 +169,7 @@ public class IntakeNectar {
     }
 
     public boolean isCurrentTrigger() { // whether our current amps is over our trigger amps
-        TimedValue current = motor.current();
-        if (current.nanoTime() < forwardSinceNanos) return false; // read before we went forward: says nothing about a stall now
-        return current.value() >= POWER_SAVE_TRIGGER_AMPS;
+        return getCurrent() >= POWER_SAVE_TRIGGER_AMPS;
     }
     public boolean isVelocityTrigger() { // whether our current velocity is under our trigger velocity
         return getVelocity() <= POWER_SAVE_TRIGGER_VELOCITY;
@@ -188,9 +181,9 @@ public class IntakeNectar {
     }
 
     public boolean isFull() {
-        return sensor0.detection().objectDetected()
-                && sensor1.detection().objectDetected()
-                && sensor2.detection().objectDetected();
+        return sensor0.objectDetected()
+                && sensor1.objectDetected()
+                && sensor2.objectDetected();
     }
 
     /** getter methods **/
@@ -213,6 +206,6 @@ public class IntakeNectar {
 
     public PowerSaveTrigger getPowerSaveTrigger() { return powerSaveTrigger; }
     public State getState() { return state; }
-    public double getCurrent() { return motor.current().value(); } // newest intake current in amps
-    public double getVelocity() { return motor.encoder().velocityTps(); } // newest velocity in tps
+    public double getCurrent() { return motor.m.getCurrent(CurrentUnit.AMPS); } // intake current in amps; every call is a Lynx command
+    public double getVelocity() { return motor.m.getVelocity(); } // velocity in tps
 }

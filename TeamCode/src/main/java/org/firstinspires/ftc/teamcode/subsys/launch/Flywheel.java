@@ -1,13 +1,11 @@
 package org.firstinspires.ftc.teamcode.subsys.launch;
 
-import com.qualcomm.robotcore.hardware.DcMotor;
-import com.qualcomm.robotcore.hardware.DcMotorSimple;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.util.Range;
 
-import org.firstinspires.ftc.teamcode.io.IoThread;
-import org.firstinspires.ftc.teamcode.io.MotorDevice;
-import org.firstinspires.ftc.teamcode.io.ReadPeriod;
-import org.firstinspires.ftc.teamcode.io.WritePolicy;
+import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
+import org.firstinspires.ftc.teamcode.hwScheduler.HWScheduler;
+import org.firstinspires.ftc.teamcode.hwScheduler.SMotor;
 import org.firstinspires.ftc.teamcode.subsys.Prescience;
 
 public class Flywheel {
@@ -25,32 +23,28 @@ public class Flywheel {
 
 
     /** hardware **/
-    private final MotorDevice launchMotor; // writes and encoder reads run on the I/O thread
+    private final SMotor launchMotor; // writes go through the scheduler, reads go straight to launchMotor.m
 
     /** stuff that changes **/
     private final Prescience prescience;
     private double lastSetRPM = 0;
 
-    public Flywheel(IoThread io, String ballType) {
-        launchMotor = new MotorDevice(io, ballType + "FlywheelMotor", new MotorDevice.Config()
-                .direction(DcMotorSimple.Direction.REVERSE)
-                .zeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT) // don't brake when we turn off the motor
-                .readEncoder()
-                .writePolicy(new WritePolicy(PRIORITY_MULTIPLIER, 100)));
+    public Flywheel(HWScheduler scheduler, String ballType) {
+        launchMotor = new SMotor(ballType + "FlywheelMotor", PRIORITY_MULTIPLIER, scheduler.hw());
+        scheduler.addDevice(launchMotor);
+
+        // one-time config, so it doesn't need to be scheduled
+        launchMotor.m.setDirection(DcMotorEx.Direction.REVERSE);
+        launchMotor.m.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.FLOAT); // don't brake when we turn off the motor
+        launchMotor.m.setMode(DcMotorEx.RunMode.RUN_WITHOUT_ENCODER); // we run our own control loop
 
         prescience = new Prescience(FLYWHEEL_kP, FLYWHEEL_kS, FLYWHEEL_kV);
-    }
-
-    /** read current draw (tuning only: each read costs the I/O thread a Lynx command) **/
-    public void readCurrent(ReadPeriod period) {
-        launchMotor.setCurrentReads(period);
     }
 
     public void update(double RPM, double voltage) {
         lastSetRPM = RPM;
         prescience.updateTerms(FLYWHEEL_kP, FLYWHEEL_kS, FLYWHEEL_kV);
-        MotorDevice.EncoderReading reading = launchMotor.encoder();
-        double currentTPS = Math.abs(reading.velocityTps());
+        double currentTPS = getTPS();
         double setpointTPS = RPMToTPS(RPM);
         double newPower;
 
@@ -71,27 +65,26 @@ public class Flywheel {
         launchMotor.setPower(clippedPower);
     }
 
-    /** speed from the newest I/O reading **/
     public double getTPS() {
-        return Math.abs(launchMotor.encoder().velocityTps());
+        return Math.abs(launchMotor.m.getVelocity());
     }
 
     /** getter methods **/
 
     public double getRPM() {
-        return TPSToRPM(launchMotor.encoder().velocityTps());
+        return TPSToRPM(launchMotor.m.getVelocity());
     }
 
     public double getLastSetRPM() { return lastSetRPM; }
 
     // these should only be used for tuning
     public double getPower() {
-        return launchMotor.writtenPower(); // last power the I/O thread actually wrote to the motor
+        return launchMotor.getPower(); // last power the scheduler actually wrote to the motor
     }
 
-    /** amps; requires {@link #readCurrent} **/
+    /** amps; every call is its own Lynx command, so only use it for tuning **/
     public double getCurrent() {
-        return launchMotor.current().value();
+        return launchMotor.m.getCurrent(CurrentUnit.AMPS);
     }
 
     private static double getMotorTicksPerOutputRev() {

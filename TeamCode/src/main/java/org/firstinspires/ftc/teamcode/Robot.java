@@ -2,20 +2,25 @@
 
 package org.firstinspires.ftc.teamcode;
 
-import org.firstinspires.ftc.teamcode.io.HubDevice;
-import org.firstinspires.ftc.teamcode.io.IoThread;
-import org.firstinspires.ftc.teamcode.io.ReadPeriod;
+import com.qualcomm.hardware.lynx.LynxModule;
+import com.qualcomm.robotcore.hardware.HardwareMap;
+
+import org.firstinspires.ftc.robotcore.external.navigation.VoltageUnit;
+import org.firstinspires.ftc.teamcode.hwScheduler.HWScheduler;
 import org.firstinspires.ftc.teamcode.subsys.Field;
 import org.firstinspires.ftc.teamcode.subsys.Flower;
 import org.firstinspires.ftc.teamcode.subsys.Light;
 import org.firstinspires.ftc.teamcode.subsys.launch.LaunchNectar;
-import org.firstinspires.ftc.teamcode.subsys.launch.Turret;
 import org.firstinspires.ftc.teamcode.subsys.launch.LaunchPollen;
 
 public class Robot {
-    private static final long VOLTAGE_READ_PERIOD_MS = 100; // battery voltage moves slowly; each read costs a Lynx command
+    private static final long VOLTAGE_READ_PERIOD_NANOS = 100_000_000L; // battery voltage moves slowly; each read costs a Lynx command
 
-    private final HubDevice expansionHub;
+    private final LynxModule expansionHub;
+    private double lastVoltage;
+    private long lastVoltageReadNanos;
+
+    public final HWScheduler scheduler; // every hardware write goes through this; call update() once per loop
 
     public LaunchPollen pollenLaunch;
     public LaunchNectar nectarLaunch;
@@ -23,15 +28,23 @@ public class Robot {
 
     public Flower flower;
 
-    /** builds every subsystem's devices on {@code io}; call before {@code io.start()} **/
-    public Robot(IoThread io) {
-        expansionHub = new HubDevice(io, "Expansion Hub 2", ReadPeriod.millis(VOLTAGE_READ_PERIOD_MS)); // I believe this starts at 2
+    /**
+     * Builds every subsystem's devices on {@link #scheduler} and writes their init positions right away.
+     * Devices added to {@link #scheduler} afterwards (the drivetrain) are not part of that first write.
+     */
+    public Robot(HardwareMap hw) {
+        for (LynxModule hub : hw.getAll(LynxModule.class)) hub.setBulkCachingMode(LynxModule.BulkCachingMode.AUTO);
+        expansionHub = hw.get(LynxModule.class, "Expansion Hub 2"); // I believe this starts at 2
 
-        pollenLaunch = new LaunchPollen(io);
-        nectarLaunch = new LaunchNectar(io);
+        scheduler = new HWScheduler(hw); // subsystems register their devices with this
 
-        flower = new Flower(io);
-        light = new Light(io);
+        pollenLaunch = new LaunchPollen(scheduler);
+        nectarLaunch = new LaunchNectar(scheduler);
+
+        flower = new Flower(scheduler);
+        light = new Light(scheduler);
+
+        scheduler.forceUpdate(); // servos move to their init positions now, not whenever the loop first has time
     }
 
     public void updateAutoShoot(Field.ScoringData scoringData) {
@@ -43,8 +56,13 @@ public class Robot {
         flower.update();
     }
 
-    /** newest battery voltage read by the I/O thread (at most 100 ms old) **/
+    /** expansion hub battery voltage, re-read at most every 100 ms **/
     public double getExpansionHubVoltage() {
-        return expansionHub.inputVoltage().value();
+        long now = System.nanoTime();
+        if (lastVoltageReadNanos == 0 || now - lastVoltageReadNanos >= VOLTAGE_READ_PERIOD_NANOS) {
+            lastVoltage = expansionHub.getInputVoltage(VoltageUnit.VOLTS);
+            lastVoltageReadNanos = now;
+        }
+        return lastVoltage;
     }
 }

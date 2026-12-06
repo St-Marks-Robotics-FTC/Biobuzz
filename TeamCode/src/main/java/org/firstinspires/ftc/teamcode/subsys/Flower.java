@@ -3,9 +3,8 @@ package org.firstinspires.ftc.teamcode.subsys;
 import com.bylazar.configurables.annotations.Configurable;
 import com.pedropathing.utils.Timer;
 
-import org.firstinspires.ftc.teamcode.io.IoThread;
-import org.firstinspires.ftc.teamcode.io.ServoDevice;
-import org.firstinspires.ftc.teamcode.io.WritePolicy;
+import org.firstinspires.ftc.teamcode.hwScheduler.HWScheduler;
+import org.firstinspires.ftc.teamcode.hwScheduler.SServo;
 
 @Configurable
 public class Flower {
@@ -19,7 +18,7 @@ public class Flower {
 
     /** end configurables **/
 
-    private final ServoDevice flowerServo;
+    private final SServo flowerServo;
 
     private enum State {
         UP,
@@ -32,9 +31,10 @@ public class Flower {
     private Flower.State state = Flower.State.UP;
     private final Timer shakeTimer;
 
-    public Flower(IoThread io) {
-        // start up; the I/O thread writes it when it starts, so the servo moves during init
-        flowerServo = new ServoDevice(io, "flowerServo", POS_UP, new WritePolicy(PRIORITY_MULTIPLIER, 100));
+    public Flower(HWScheduler scheduler) {
+        flowerServo = new SServo("flowerServo", PRIORITY_MULTIPLIER, scheduler.hw());
+        scheduler.addDevice(flowerServo);
+        flowerServo.setPosition(POS_UP); // start up; written when the Robot force-updates at the end of init
 
         shakeTimer = new Timer();
     }

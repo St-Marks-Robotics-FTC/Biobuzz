@@ -1,8 +1,7 @@
 package org.firstinspires.ftc.teamcode.subsys.launch;
 
-import org.firstinspires.ftc.teamcode.io.IoThread;
-import org.firstinspires.ftc.teamcode.io.ServoDevice;
-import org.firstinspires.ftc.teamcode.io.WritePolicy;
+import org.firstinspires.ftc.teamcode.hwScheduler.HWScheduler;
+import org.firstinspires.ftc.teamcode.hwScheduler.SServo;
 
 public class Transfer {
     /** configurables **/
@@ -16,7 +15,7 @@ public class Transfer {
 
     /** end configurables **/
 
-    private final ServoDevice servo;
+    private final SServo servo;
     private boolean isPollen;
 
     private enum State {
@@ -26,13 +25,12 @@ public class Transfer {
 
     private State state = State.CLOSED;
 
-    public Transfer(IoThread io, boolean isPollen) {
+    public Transfer(HWScheduler scheduler, boolean isPollen) {
         this.isPollen = isPollen;
-        // starts closed; the I/O thread writes it when it starts, so the servo moves during init
         String ballType = isPollen ? "pollen" : "nectar";
-        servo = new ServoDevice(io, ballType + "TransferServo",
-                isPollen ? POLLEN_POS_CLOSED : NECTAR_POS_CLOSED,
-                new WritePolicy(PRIORITY_MULTIPLIER, 100));
+        servo = new SServo(ballType + "TransferServo", PRIORITY_MULTIPLIER, scheduler.hw());
+        scheduler.addDevice(servo);
+        servo.setPosition(isPollen ? POLLEN_POS_CLOSED : NECTAR_POS_CLOSED); // starts closed; written when the Robot force-updates at the end of init
     }
 
     public void toggle() {
