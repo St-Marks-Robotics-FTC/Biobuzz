@@ -35,6 +35,7 @@ public class IntakeNectar {
 
     private State state = State.OFF; // what the motor should be doing
     private State appliedState = State.OFF; // what we last wrote to the motor
+    private Timer fullTimer;
     double lastIntakeHoldPower = HOLD_POWER;
 
     private final boolean isBlueTeam;
