@@ -23,6 +23,7 @@ public class IntakeNectar {
     public static double HOLD_POWER = 0.0; // minimum power for balls to not fall out of intake
     public static long READ_MILLIS = 50;
     public static long FULL_DELAY = 100;
+    public static long EJECT_HOLD_MILLIS = 400; // keep reversing this long after the wrong-team color is last seen
 
     /** end configurables **/
 
@@ -36,6 +37,7 @@ public class IntakeNectar {
     private State state = State.OFF; // what the motor should be doing
     private State appliedState = State.OFF; // what we last wrote to the motor
     private Timer fullTimer;
+    private final Timer ejectTimer = new Timer(); // time since a wrong-team ball was last seen while ejecting
     double lastIntakeHoldPower = HOLD_POWER;
 
     private final boolean isBlueTeam;
@@ -99,9 +101,14 @@ public class IntakeNectar {
             resumeState = state;
             ejecting = true;
             state = State.REVERSE;
-        } else if (ejecting && !wrongTeamBall) {
-            ejecting = false;
-            state = resumeState;
+            ejectTimer.reset();
+        } else if (ejecting) {
+            if (wrongTeamBall) {
+                ejectTimer.reset(); // keep reversing until the ball has been gone for EJECT_HOLD_MILLIS
+            } else if (ejectTimer.milliseconds() >= EJECT_HOLD_MILLIS) {
+                ejecting = false;
+                state = resumeState;
+            }
         }
     }
 
