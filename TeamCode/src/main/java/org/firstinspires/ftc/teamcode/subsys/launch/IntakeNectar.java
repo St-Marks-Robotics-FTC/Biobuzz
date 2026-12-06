@@ -33,8 +33,8 @@ public class IntakeNectar {
         REVERSE, // intake full power reverse
     }
 
-    private State state = State.OFF; // what the motor is actually doing
-    private Timer fullTimer;
+    private State state = State.OFF; // what the motor should be doing
+    private State appliedState = State.OFF; // what we last wrote to the motor
     double lastIntakeHoldPower = HOLD_POWER;
 
     private final boolean isBlueTeam;
@@ -61,36 +61,36 @@ public class IntakeNectar {
         sensor2 = new ProximitySensorDevice(io, "nectarSensor2", ReadPeriod.millis(READ_MILLIS));
         fullTimer = new Timer();
     }
-    /** Call every loop. Ejects wrong-team balls seen at sensor0, otherwise runs the commanded state. */
+
+    /** Call every loop. Ejects wrong-team balls seen at sensor0, then writes the commanded state to the motor. */
     public void update(boolean overridePowerSave) { // need to continuously update for power save function and caching
         updateEject();
 
-        switch (state) {
-            case OFF:
-                off();
-                break;
-            case FORWARD:
-                forward();
-                if (USE_POWER_SAVE && !overridePowerSave) {
-                    if (isFull()) {
-                        off();
-                    } else {
-                        forward();
-                    }
-                }
-                break;
-            case HOLD:
-                hold();
-                if (HOLD_POWER != lastIntakeHoldPower) {
-                    motor.setPower(HOLD_POWER);
-                    lastIntakeHoldPower = HOLD_POWER;
-                }
-                break;
-            case REVERSE:
-                reverse();
-                break;
+        if (state == State.FORWARD && USE_POWER_SAVE && !overridePowerSave && isFull()) {
+            off();
         }
+
+        applyState();
     }
+
+    /** Writes the motor power for {@link #state}, only when it changed (HOLD also when HOLD_POWER changed). */
+    private void applyState() {
+        if (state == State.HOLD) {
+            if (appliedState != State.HOLD || HOLD_POWER != lastIntakeHoldPower) {
+                motor.setPower(HOLD_POWER);
+                lastIntakeHoldPower = HOLD_POWER;
+            }
+        } else if (appliedState != state) {
+            switch (state) {
+                case OFF: motor.setPower(0); break;
+                case FORWARD: motor.setPower(1); break;
+                case REVERSE: motor.setPower(-1); break;
+                default: throw new IllegalStateException("unhandled intake state " + state);
+            }
+        }
+        appliedState = state;
+    }
+
 
     private void updateEject() {
         boolean wrongTeamBall = isWrongTeamColor();
