@@ -43,6 +43,7 @@ public class IntakeNectar {
     private final boolean isBlueTeam;
     private boolean ejecting = false; // true while reversing out a wrong-team ball
     private State resumeState = State.OFF; // while ejecting: the state the robot last asked for, restored when ejecting ends
+    private boolean powerSavedOff = false; // true when OFF came from the full-intake power save, not from a command; cleared by any command
 
     private final MotorDevice motor; // writes and reads run on the I/O thread
     public final ColorSensorDevice colorSensor;
@@ -72,6 +73,7 @@ public class IntakeNectar {
 
         if (state == State.FORWARD && USE_POWER_SAVE && !overridePowerSave && isFull()) {
             off();
+            powerSavedOff = true;
         }
 
         applyState();
@@ -108,7 +110,8 @@ public class IntakeNectar {
                 ejectTimer.reset(); // keep reversing until the ball has been gone for EJECT_HOLD_MILLIS
             } else if (ejectTimer.milliseconds() >= EJECT_HOLD_MILLIS) {
                 ejecting = false;
-                state = resumeState;
+                // power save only turned us off because we were full; the eject made room, so resume intake
+                state = (resumeState == State.OFF && powerSavedOff) ? State.FORWARD : resumeState;
                 fullTimer.reset(); // don't power-save off the instant we resume
             }
         }
@@ -123,6 +126,7 @@ public class IntakeNectar {
     // we check states to prevent unnecessary writes
 
     public void off() {
+        powerSavedOff = false;
         if (ejecting) {
             resumeState = State.OFF;
         } else {
@@ -131,6 +135,7 @@ public class IntakeNectar {
     }
 
     public void forward() {
+        powerSavedOff = false;
         if (ejecting) {
             resumeState = State.FORWARD;
         } else {
@@ -155,6 +160,7 @@ public class IntakeNectar {
     }
 
     public void hold() {
+        powerSavedOff = false;
         if (ejecting) {
             resumeState = State.HOLD;
         } else {
@@ -163,6 +169,7 @@ public class IntakeNectar {
     }
 
     public void reverse() {
+        powerSavedOff = false;
         if (ejecting) {
             resumeState = State.REVERSE;
         } else {
