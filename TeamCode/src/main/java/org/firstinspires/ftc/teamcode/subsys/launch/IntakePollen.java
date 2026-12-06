@@ -62,13 +62,11 @@ public class IntakePollen {
                 off();
                 break;
             case FORWARD:
-                if (USE_POWER_SAVE && !overridePowerSave) {
-                    if (isFull()) {
-                        off();
-                        return;
-                    } else {
-                        forward();
-                    }
+                if (isFull() && USE_POWER_SAVE && !overridePowerSave) {
+                    off();
+                    return;
+                } else {
+                    forward();
                 }
                 break;
             case HOLD:
