@@ -31,9 +31,10 @@ public class Flywheel {
     private final Prescience prescience;
     private double lastSetRPM = 0;
 
-    public Flywheel(IoThread io, String ballType) {
+    public Flywheel(IoThread io, boolean isPollen) {
+        String ballType = isPollen ? "pollen" : "nectar";
         launchMotor = new MotorDevice(io, ballType + "FlywheelMotor", new MotorDevice.Config()
-                .direction(DcMotorSimple.Direction.REVERSE)
+                .direction(isPollen ? DcMotorSimple.Direction.REVERSE : DcMotorSimple.Direction.FORWARD)
                 .zeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT) // don't brake when we turn off the motor
                 .readEncoder()
                 .writePolicy(new WritePolicy(PRIORITY_MULTIPLIER, 100)));

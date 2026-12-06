@@ -43,6 +43,13 @@ public class Robot {
         flower.update();
     }
 
+    public void updateIntakeOP() {
+        if (pollenLaunch.intake.ballCount() + nectarLaunch.intake.ballCount() >= 4) {
+            pollenLaunch.intake.off();
+            nectarLaunch.intake.off();
+        }
+    }
+
     /** newest battery voltage read by the I/O thread (at most 100 ms old) **/
     public double getExpansionHubVoltage() {
         return expansionHub.inputVoltage().value();

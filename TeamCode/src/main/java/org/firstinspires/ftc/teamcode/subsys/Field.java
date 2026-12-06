@@ -220,7 +220,30 @@ public class Field {
     }
 
     public double getNectarRPM(Pose robotPose, Pose goalPose) {
-        return 0; // TODO: fill me out
+        // TODO: tune me with actual values
+        // stolen from pollen
+
+        // from Desmos: https://www.desmos.com/calculator/gy5epbwyah
+        // 11-18-2026
+
+        double d = robotPose.distance(goalPose);
+        double angleToGoal = Math.atan2(Math.abs(robotPose.y() - goalPose.y()), Math.abs(robotPose.x() - goalPose.x()));
+
+        double mathRPM;
+        // select our dataset
+        if (angleToGoal > AUTO_RPM_SWITCHOFF_ANGLE) {
+            // shooting pretty directly
+            mathRPM = 1.02203 * d * d - 95.34311 * d + 5278.09381;
+            // keep it within the regression outputs
+            mathRPM = Range.clip(mathRPM, 3000, 3100);
+        } else {
+            // shallow angle shot
+            mathRPM = 14.068 * d + 2287.62051;
+            // keep it within the regression outputs
+            mathRPM = Range.clip(mathRPM, 2900, 3500);
+        }
+
+        return mathRPM * AUTO_RPM_MULTIPLIER + AUTO_RPM_ADDITION;
     }
 
     private static class Goal {

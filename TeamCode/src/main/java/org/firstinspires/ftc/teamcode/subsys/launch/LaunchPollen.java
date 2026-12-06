@@ -32,7 +32,7 @@ public class LaunchPollen {
 
     public LaunchPollen(IoThread io) {
         String ballType = "pollen";
-        flywheel = new Flywheel(io, ballType);
+        flywheel = new Flywheel(io, true);
         intake = new IntakePollen(io);
         transfer = new Transfer(io, true);
         turret = new Turret(io);
@@ -77,7 +77,7 @@ public class LaunchPollen {
                 }
                 break;
             case SHOOTING:
-                if (launchTimer.milliseconds() >= SHOOTING_TIME) {
+                if (intake.ballCount() == 0 || launchTimer.milliseconds() >= SHOOTING_TIME) {
                     // we've waited for all the balls to come through
                     stopLaunch();
                 }

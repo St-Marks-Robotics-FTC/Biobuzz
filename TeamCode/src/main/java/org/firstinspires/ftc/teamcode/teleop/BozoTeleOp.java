@@ -78,6 +78,7 @@ public abstract class BozoTeleOp extends OpMode {
     @Override
     public void start() {
         robot.pollenLaunch.intake.forward();
+        robot.nectarLaunch.intake.forward();
     }
 
     @Override
@@ -90,6 +91,7 @@ public abstract class BozoTeleOp extends OpMode {
         updateLastScoringData();
         handleDrive();
         handleIntake();
+        robot.updateIntakeOP();
         handleShoot();
         handleFlywheel();
         handleFlower();
@@ -117,7 +119,7 @@ public abstract class BozoTeleOp extends OpMode {
         if (!isHolding) {
             double forward = -gamepad1.left_stick_y * slowModeMultiplier;
             double strafe = -gamepad1.left_stick_x * slowModeMultiplier;
-            double turn = -gamepad1.right_stick_x * TURN_RATE_MULTIPLIER * slowModeMultiplier; // reduce speed by our turn rate
+            double turn = gamepad1.right_stick_x * TURN_RATE_MULTIPLIER * slowModeMultiplier; // reduce speed by our turn rate
 
             if (gamepad1.left_bumper) {
                 // auto aim without hold
@@ -212,7 +214,7 @@ public abstract class BozoTeleOp extends OpMode {
         double trig = gamepad1.right_trigger;
         if (trig <= 0.1) {
             robot.flower.goUp();
-        } else if (trig <= .8) {
+        } else if (trig <= 0.8) {
             robot.flower.startShake();
         } else {
             robot.flower.goDown();
@@ -220,20 +222,29 @@ public abstract class BozoTeleOp extends OpMode {
     }
 
     private void handleIntake() {
-        if (gamepad1.aWasPressed()) robot.pollenLaunch.intake.toggle();
-        if (gamepad1.xWasPressed()) robot.pollenLaunch.intake.reverse();
-        if (gamepad1.xWasReleased()) robot.pollenLaunch.intake.forward();
+        if (gamepad1.aWasPressed()) {
+            robot.pollenLaunch.intake.toggle();
+            robot.nectarLaunch.intake.toggle();
+        }
+        if (gamepad1.xWasPressed()) {
+            robot.pollenLaunch.intake.reverse();
+            robot.nectarLaunch.intake.reverse();
+        }
+        if (gamepad1.xWasReleased()) {
+            robot.pollenLaunch.intake.forward();
+            robot.nectarLaunch.intake.forward();
+        }
     }
 
     private void handleShoot() {
         if (gamepad1.rightBumperWasPressed()) {
             robot.pollenLaunch.startLaunch();
             // they got rid of follower.turnTo() so we have to make it ourselves
-            startHold(new Pose(follower.pose().x(), follower.pose().y(), lastScoringData.goalAngle()));
+            //startHold(new Pose(follower.pose().x(), follower.pose().y(), lastScoringData.goalAngle()));
         }
         if (gamepad1.rightBumperWasReleased()) {
             robot.pollenLaunch.stopLaunch();
-            endHold();
+            //endHold();
         }
         // driver holds left bumper until they want to shoot
         if (gamepad1.leftBumperWasReleased()) {
@@ -279,7 +290,9 @@ public abstract class BozoTeleOp extends OpMode {
         // only output debug values if we're debugging - these kill our loop times
         if (IS_DEBUGGING) {
             // intake
-            telemetryM.addData("power save", robot.pollenLaunch.intake.getPowerSaveTrigger());
+            telemetryM.addData("intake current", robot.pollenLaunch.intake.getCurrent());
+            telemetryM.addData("ball count", robot.pollenLaunch.intake.ballCount());
+
             // flywheel
             telemetryM.addData("current RPM", robot.pollenLaunch.flywheel.getRPM());
             telemetryM.addData("flywheel pwr", robot.pollenLaunch.flywheel.getPower());

@@ -31,7 +31,7 @@ public class LaunchNectar {
 
     public LaunchNectar(IoThread io) {
         String ballType = "nectar";
-        flywheel = new Flywheel(io, ballType);
+        flywheel = new Flywheel(io, false);
         intake = new IntakeNectar(io);
         transfer = new Transfer(io, false);
 
@@ -74,7 +74,7 @@ public class LaunchNectar {
                 }
                 break;
             case SHOOTING:
-                if (launchTimer.milliseconds() >= SHOOTING_TIME) {
+                if (intake.ballCount() == 0 || launchTimer.milliseconds() >= SHOOTING_TIME) {
                     // we've waited for all the balls to come through
                     stopLaunch();
                 }
