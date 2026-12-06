@@ -37,7 +37,7 @@ public class IntakeNectar {
     private State state = State.OFF; // what the motor should be doing
     private State appliedState = State.OFF; // what we last wrote to the motor
     private Timer fullTimer;
-    private final Timer ejectTimer = new Timer(); // time since a wrong-team ball was last seen while ejecting
+    private Timer ejectTimer; // time since a wrong-team ball was last seen while ejecting
     double lastIntakeHoldPower = HOLD_POWER;
 
     private final boolean isBlueTeam;
@@ -63,6 +63,7 @@ public class IntakeNectar {
         sensor1 = new ProximitySensorDevice(io, "nectarSensor1",  ReadPeriod.millis(READ_MILLIS));
         sensor2 = new ProximitySensorDevice(io, "nectarSensor2", ReadPeriod.millis(READ_MILLIS));
         fullTimer = new Timer();
+        ejectTimer = new Timer();
     }
 
     /** Call every loop. Ejects wrong-team balls seen at sensor0, then writes the commanded state to the motor. */
