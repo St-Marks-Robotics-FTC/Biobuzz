@@ -9,6 +9,7 @@ public class Prescience {
     /** configurables **/
 
     public static double CALIBRATION_VOLTAGE = 12.72; // voltage that prescience was tuned at
+    public static boolean USE_VOLTAGE_COMPENSATION = false;
 
     /** end configurables **/
 
@@ -29,7 +30,12 @@ public class Prescience {
     }
 
     public double calc(double target, double current, double voltage) {
-        double voltageCompensation = CALIBRATION_VOLTAGE / voltage;
+        double voltageCompensation;
+        if (USE_VOLTAGE_COMPENSATION) {
+            voltageCompensation = CALIBRATION_VOLTAGE / voltage;
+        } else {
+            voltageCompensation = 1.0;
+        }
 
         // calculate feedforward based off of friction variables
         double feedforward = kS + kV * target;
