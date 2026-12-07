@@ -25,13 +25,16 @@ public class FlywheelTuner extends LinearOpMode {
     private static final double MAX_SET_RPM = 6000;
     private static final double CALIBRATION_STEP = 0.1;
     private static final double CALIBRATION_SETTLE_MILLIS = 9000; // amount of time to wait for RPM to settle
+    private boolean isPollen = true;
 
     @Override
     public void runOpMode() {
         IoThread io = new IoThread(hardwareMap);
         Robot robot = new Robot(io, false);
-        Flywheel flywheel = robot.pollenLaunch.flywheel; // tune the pollen launcher
-        flywheel.readCurrent(ReadPeriod.everyCycle()); // tuning only: costs the I/O thread a Lynx command per cycle
+        Flywheel flywheelPollen = robot.pollenLaunch.flywheel; // tune the pollen launcher
+        Flywheel flywheelNectar = robot.nectarLaunch.flywheel; // tune the pollen launcher
+        flywheelPollen.readCurrent(ReadPeriod.everyCycle()); // tuning only: costs the I/O thread a Lynx command per cycle
+        flywheelNectar.readCurrent(ReadPeriod.everyCycle()); // tuning only: costs the I/O thread a Lynx command per cycle
         io.start();
 
         TelemetryManager telemetryM = PanelsTelemetry.INSTANCE.getTelemetry(); // set up our Panels telemetry manager
@@ -51,6 +54,9 @@ public class FlywheelTuner extends LinearOpMode {
         try {
             while (opModeIsActive()) {
                 io.awaitNewCycle();
+                telemetryM.addLine("select your flywheel");
+                telemetryM.addLine("(back): pollen");
+                telemetryM.addLine("(start): nectar");
 
                 telemetryM.addLine("select your tuning mode using the gamepad:");
                 telemetryM.addLine("(A): " + mode0);
@@ -69,8 +75,14 @@ public class FlywheelTuner extends LinearOpMode {
                 calibrationString = "";
             }
 
+            if (gamepad1.backWasPressed()) isPollen = true;
+            if (gamepad1.startWasPressed()) isPollen = false;
+
             telemetryM.addLine("");
+            telemetryM.addLine("current flywheel: " + (isPollen ? "pollen" : "nectar"));
             telemetryM.addLine("current testing mode is: " + mode);
+
+            Flywheel flywheel = isPollen ? flywheelPollen : flywheelNectar;
 
             switch (mode) {
                 case NO_POWER:

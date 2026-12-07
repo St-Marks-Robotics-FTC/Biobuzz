@@ -24,12 +24,14 @@ public class IntakePollen {
     public static double HOLD_POWER = 0.0; // minimum power for balls to not fall out of intake
     public static long READ_MILLIS = 50;
     public static double FULL_DELAY = 50;
+    public static double SHOOTING_POWER = 0.5;
 
     /** end configurables **/
 
     public enum State {
         OFF, // intake completely unpowered
         FORWARD, // intake full power
+        FORWARD_SHOOTING, // lower power while shooting
         HOLD, // intake partially powered, just enough to keep balls in but save power
         REVERSE, // intake full power reverse
     }
@@ -69,6 +71,9 @@ public class IntakePollen {
                     forward();
                 }
                 break;
+            case FORWARD_SHOOTING:
+                forwardShooting();
+                break;
             case HOLD:
                 hold();
                 if (HOLD_POWER != lastIntakeHoldPower) {
@@ -94,6 +99,13 @@ public class IntakePollen {
     public void forward() {
         if (state != State.FORWARD) {
             motor.setPower(1);
+            state = State.FORWARD;
+        }
+    }
+
+    public void forwardShooting() {
+        if (state != State.FORWARD_SHOOTING) {
+            motor.setPower(SHOOTING_POWER);
             state = State.FORWARD;
         }
     }

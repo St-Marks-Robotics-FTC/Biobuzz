@@ -24,12 +24,14 @@ public class IntakeNectar {
     public static long READ_MILLIS = 50;
     public static long FULL_DELAY = 100;
     public static long EJECT_HOLD_MILLIS = 400; // keep reversing this long after the wrong-team color is last seen
+    public static double SHOOTING_POWER = 0.5;
 
     /** end configurables **/
 
     public enum State {
         OFF, // intake completely unpowered
         FORWARD, // intake full power
+        FORWARD_SHOOTING, // lower power while shooting
         HOLD, // intake partially powered, just enough to keep balls in but save power
         REVERSE, // intake full power reverse
     }
@@ -69,14 +71,18 @@ public class IntakeNectar {
 
     /** Call every loop. Ejects wrong-team balls seen at sensor0, then writes the commanded state to the motor. */
     public void update(boolean overridePowerSave) { // need to continuously update for power save function and caching
-        updateEject();
+        if (overridePowerSave) {
+            forwardShooting();
+        } else {
+            updateEject();
 
-        if (state == State.FORWARD && USE_POWER_SAVE && !overridePowerSave && isFull()) {
-            off();
-            powerSavedOff = true;
+            if (state == State.FORWARD && USE_POWER_SAVE && !overridePowerSave && isFull()) {
+                off();
+                powerSavedOff = true;
+            }
+
+            applyState();
         }
-
-        applyState();
     }
 
     /** Writes the motor power for {@link #state}, only when it changed (HOLD also when HOLD_POWER changed). */
@@ -139,6 +145,13 @@ public class IntakeNectar {
         if (ejecting) {
             resumeState = State.FORWARD;
         } else {
+            state = State.FORWARD;
+        }
+    }
+
+    public void forwardShooting() {
+        if (state != State.FORWARD_SHOOTING) {
+            motor.setPower(SHOOTING_POWER);
             state = State.FORWARD;
         }
     }

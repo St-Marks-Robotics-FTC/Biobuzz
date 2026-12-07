@@ -223,8 +223,8 @@ public abstract class BozoTeleOp extends OpMode {
 
     private void handleIntake() {
         if (gamepad1.aWasPressed()) {
-            robot.pollenLaunch.intake.toggle();
-            robot.nectarLaunch.intake.toggle();
+            robot.pollenLaunch.intake.forward();
+            robot.nectarLaunch.intake.forward();
         }
         if (gamepad1.xWasPressed()) {
             robot.pollenLaunch.intake.reverse();
