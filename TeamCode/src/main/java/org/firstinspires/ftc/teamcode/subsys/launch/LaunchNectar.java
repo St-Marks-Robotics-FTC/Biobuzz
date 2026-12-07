@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.subsys.launch;
 import com.bylazar.configurables.annotations.Configurable;
 import com.pedropathing.utils.Timer;
 
-import org.firstinspires.ftc.teamcode.io.IoThread;
+import org.firstinspires.ftc.teamcode.io.core.IoThread;
 import org.firstinspires.ftc.teamcode.subsys.Field;
 
 @Configurable

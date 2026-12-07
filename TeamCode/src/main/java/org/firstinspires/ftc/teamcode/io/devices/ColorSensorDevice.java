@@ -1,4 +1,9 @@
-package org.firstinspires.ftc.teamcode.io;
+package org.firstinspires.ftc.teamcode.io.devices;
+
+import org.firstinspires.ftc.teamcode.io.core.IoDevice;
+import org.firstinspires.ftc.teamcode.io.core.IoThread;
+import org.firstinspires.ftc.teamcode.io.core.ReadPeriod;
+import org.firstinspires.ftc.teamcode.io.core.TimedValue;
 
 import com.qualcomm.hardware.rev.RevColorSensorV3;
 import com.qualcomm.robotcore.hardware.NormalizedRGBA;
@@ -87,7 +92,7 @@ public final class ColorSensorDevice extends IoDevice {
     }
 
     @Override
-    void readIfDue(long nowNanos) {
+    protected void readIfDue(long nowNanos) {
         if (colorReads.isDue(hasReadColor, lastColorNanos, nowNanos)) {
             NormalizedRGBA rgba = sensor.getNormalizedColors();
             color = new ColorReading(rgba, System.nanoTime());

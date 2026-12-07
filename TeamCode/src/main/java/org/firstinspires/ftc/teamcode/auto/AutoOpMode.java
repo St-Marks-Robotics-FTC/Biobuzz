@@ -10,7 +10,7 @@ import com.qualcomm.robotcore.util.RobotLog;
 
 import org.firstinspires.ftc.teamcode.HandoffState;
 import org.firstinspires.ftc.teamcode.Robot;
-import org.firstinspires.ftc.teamcode.io.IoThread;
+import org.firstinspires.ftc.teamcode.io.core.IoThread;
 import org.firstinspires.ftc.teamcode.auto.core.Sequencer;
 import org.firstinspires.ftc.teamcode.auto.core.Step;
 import org.firstinspires.ftc.teamcode.auto.core.Steps;

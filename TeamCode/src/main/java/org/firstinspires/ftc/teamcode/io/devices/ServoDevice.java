@@ -1,4 +1,8 @@
-package org.firstinspires.ftc.teamcode.io;
+package org.firstinspires.ftc.teamcode.io.devices;
+
+import org.firstinspires.ftc.teamcode.io.core.IoDevice;
+import org.firstinspires.ftc.teamcode.io.core.IoThread;
+import org.firstinspires.ftc.teamcode.io.core.WritePolicy;
 
 import com.qualcomm.robotcore.hardware.Servo;
 
@@ -43,7 +47,7 @@ public final class ServoDevice extends IoDevice {
     public double writtenPosition() { return writtenPosition; }
 
     @Override
-    double pendingChange() {
+    protected double pendingChange() {
         if (Double.isNaN(ioWrittenPosition)) return 1;
         double change = Math.abs(commandedPosition - ioWrittenPosition);
         if (commandedPosition != 0 && commandedPosition != 1 && change < IoThread.SERVO_WRITE_DEADBAND) return 0; // jitter: not worth a Lynx command
@@ -51,7 +55,7 @@ public final class ServoDevice extends IoDevice {
     }
 
     @Override
-    void write() {
+    protected void write() {
         double position = commandedPosition;
         servo.setPosition(position);
         ioWrittenPosition = position;

@@ -1,4 +1,8 @@
-package org.firstinspires.ftc.teamcode.io;
+package org.firstinspires.ftc.teamcode.io.devices;
+
+import org.firstinspires.ftc.teamcode.io.core.IoDevice;
+import org.firstinspires.ftc.teamcode.io.core.IoThread;
+import org.firstinspires.ftc.teamcode.io.core.WritePolicy;
 
 import com.pedropathing.drivetrain.DrivePowers;
 import com.pedropathing.drivetrain.Drivetrain;
@@ -93,7 +97,7 @@ public final class MecanumDevice extends IoDevice implements Drivetrain {
     }
 
     @Override
-    double pendingChange() {
+    protected double pendingChange() {
         Command newest = command;
         Command written = ioWritten;
         if (newest == written) return 0;
@@ -105,7 +109,7 @@ public final class MecanumDevice extends IoDevice implements Drivetrain {
     }
 
     @Override
-    void write() {
+    protected void write() {
         Command newest = command;
         if (newest.isStop) mecanum.stop(newest.brake);
         else mecanum.drive(newest.powers, newest.brake);

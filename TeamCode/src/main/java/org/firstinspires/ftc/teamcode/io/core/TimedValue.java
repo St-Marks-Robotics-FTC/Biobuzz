@@ -1,11 +1,11 @@
-package org.firstinspires.ftc.teamcode.io;
+package org.firstinspires.ftc.teamcode.io.core;
 
 /** One number read from hardware, stamped with {@link System#nanoTime()} right after the read. Immutable. */
 public final class TimedValue {
     private final double value;
     private final long nanoTime;
 
-    TimedValue(double value, long nanoTime) {
+    public TimedValue(double value, long nanoTime) {
         this.value = value;
         this.nanoTime = nanoTime;
     }

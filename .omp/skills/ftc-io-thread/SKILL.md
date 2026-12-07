@@ -3,7 +3,7 @@ name: ftc-io-thread
 description: "Adding/changing hardware access in Biobuzz TeamCode (motors, servos, sensors, Pinpoint, new device types like distance sensors) through the io/ IoThread; loop/I/O threading rules."
 ---
 
-All hub, I2C and Pinpoint traffic runs on one background thread: `teamcode/io/IoThread.java`. OpModes and subsystems never touch `DcMotorEx`/`Servo`/sensors directly; they talk to `IoDevice` subclasses in `teamcode/io/`.
+All hub, I2C and Pinpoint traffic runs on one background thread: `teamcode/io/core/IoThread.java`. OpModes and subsystems never touch `DcMotorEx`/`Servo`/sensors directly; they talk to `IoDevice` subclasses in `teamcode/io/devices/`.
 
 ## OpMode lifecycle (every OpMode, tuners included)
 
@@ -30,7 +30,7 @@ reads (clear bulk caches; each device's `readIfDue`) -> publish + wake loop -> w
 
 ## Adding a new device type (e.g. Pololu distance sensor)
 
-Subclass `IoDevice` **in the `io` package** (hooks are package-private on purpose):
+Subclass `IoDevice` **in `io/devices`** (core `io/core` holds IoThread, IoDevice, scheduler; hooks are protected):
 - Constructor (loop thread, pre-start): `super(io, name)` (read-only) or `super(io, name, writePolicy, initialWriteEstimateMs)`; `io.hw().get(...)`; one-time hardware config.
 - `readIfDue(now)`: check each value's `ReadPeriod.isDue(hasRead, lastReadNanos, now)`, read, publish an immutable reading (`TimedValue` or a small final class with `nanoTime`) to a `volatile` field.
 - `pendingChange()` in [0,1], must be 1 until the first write; `write()` reads the `volatile` command once and sends it.

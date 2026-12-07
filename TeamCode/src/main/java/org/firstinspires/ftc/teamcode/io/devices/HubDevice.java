@@ -1,4 +1,9 @@
-package org.firstinspires.ftc.teamcode.io;
+package org.firstinspires.ftc.teamcode.io.devices;
+
+import org.firstinspires.ftc.teamcode.io.core.IoDevice;
+import org.firstinspires.ftc.teamcode.io.core.IoThread;
+import org.firstinspires.ftc.teamcode.io.core.ReadPeriod;
+import org.firstinspires.ftc.teamcode.io.core.TimedValue;
 
 import com.qualcomm.hardware.lynx.LynxModule;
 
@@ -36,7 +41,7 @@ public final class HubDevice extends IoDevice {
     }
 
     @Override
-    void readIfDue(long nowNanos) {
+    protected void readIfDue(long nowNanos) {
         if (!voltageReads.isDue(hasRead, lastReadNanos, nowNanos)) return;
         double volts = hub.getInputVoltage(VoltageUnit.VOLTS);
         voltage = new TimedValue(volts, System.nanoTime());

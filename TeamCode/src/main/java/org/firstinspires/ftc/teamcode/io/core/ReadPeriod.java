@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.io;
+package org.firstinspires.ftc.teamcode.io.core;
 
 import java.util.function.LongSupplier;
 
@@ -56,7 +56,7 @@ public final class ReadPeriod {
      * @param nowNanos      {@link System#nanoTime()} now
      * @return true if the value should be read this cycle
      */
-    boolean isDue(boolean hasRead, long lastReadNanos, long nowNanos) {
+    public boolean isDue(boolean hasRead, long lastReadNanos, long nowNanos) {
         switch (kind) {
             case NEVER: return false;
             case EVERY_CYCLE: return true;
