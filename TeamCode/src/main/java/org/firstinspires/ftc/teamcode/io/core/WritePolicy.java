@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.io;
+package org.firstinspires.ftc.teamcode.io.core;
 
 /** How the I/O thread ranks one device's writes against the others. Immutable. */
 public final class WritePolicy {

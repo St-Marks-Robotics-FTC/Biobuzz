@@ -9,8 +9,8 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 
 import org.firstinspires.ftc.teamcode.Robot;
-import org.firstinspires.ftc.teamcode.io.IoThread;
-import org.firstinspires.ftc.teamcode.io.ReadPeriod;
+import org.firstinspires.ftc.teamcode.io.core.IoThread;
+import org.firstinspires.ftc.teamcode.io.core.ReadPeriod;
 import org.firstinspires.ftc.teamcode.subsys.launch.Flywheel;
 
 @TeleOp(name="FlywheelTuner", group="Tuner")

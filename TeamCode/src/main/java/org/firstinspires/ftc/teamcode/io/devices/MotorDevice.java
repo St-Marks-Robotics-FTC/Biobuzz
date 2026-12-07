@@ -1,4 +1,10 @@
-package org.firstinspires.ftc.teamcode.io;
+package org.firstinspires.ftc.teamcode.io.devices;
+
+import org.firstinspires.ftc.teamcode.io.core.IoDevice;
+import org.firstinspires.ftc.teamcode.io.core.IoThread;
+import org.firstinspires.ftc.teamcode.io.core.ReadPeriod;
+import org.firstinspires.ftc.teamcode.io.core.TimedValue;
+import org.firstinspires.ftc.teamcode.io.core.WritePolicy;
 
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
@@ -129,7 +135,7 @@ public final class MotorDevice extends IoDevice {
     }
 
     @Override
-    void readIfDue(long nowNanos) {
+    protected void readIfDue(long nowNanos) {
         if (readsEncoder) {
             int position = motor.getCurrentPosition();
             double velocity = motor.getVelocity();
@@ -144,7 +150,7 @@ public final class MotorDevice extends IoDevice {
     }
 
     @Override
-    double pendingChange() {
+    protected double pendingChange() {
         if (commandedZeroPower != ioWrittenZeroPower || Double.isNaN(ioWrittenPower)) return 1;
         double change = Math.abs(commandedPower - ioWrittenPower);
         if (commandedPower != 0 && change < IoThread.MOTOR_WRITE_DEADBAND) return 0; // PID jitter: not worth a Lynx command
@@ -152,7 +158,7 @@ public final class MotorDevice extends IoDevice {
     }
 
     @Override
-    void write() {
+    protected void write() {
         DcMotor.ZeroPowerBehavior behavior = commandedZeroPower;
         double power = commandedPower;
         if (behavior != ioWrittenZeroPower) {

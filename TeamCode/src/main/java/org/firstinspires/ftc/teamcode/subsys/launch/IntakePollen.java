@@ -6,12 +6,12 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.DigitalChannel;
 
-import org.firstinspires.ftc.teamcode.io.IoThread;
-import org.firstinspires.ftc.teamcode.io.MotorDevice;
-import org.firstinspires.ftc.teamcode.io.ProximitySensorDevice;
-import org.firstinspires.ftc.teamcode.io.ReadPeriod;
-import org.firstinspires.ftc.teamcode.io.TimedValue;
-import org.firstinspires.ftc.teamcode.io.WritePolicy;
+import org.firstinspires.ftc.teamcode.io.core.IoThread;
+import org.firstinspires.ftc.teamcode.io.devices.MotorDevice;
+import org.firstinspires.ftc.teamcode.io.devices.ProximitySensorDevice;
+import org.firstinspires.ftc.teamcode.io.core.ReadPeriod;
+import org.firstinspires.ftc.teamcode.io.core.TimedValue;
+import org.firstinspires.ftc.teamcode.io.core.WritePolicy;
 
 @Configurable
 public class IntakePollen {

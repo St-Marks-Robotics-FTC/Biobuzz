@@ -12,9 +12,9 @@ import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
-import org.firstinspires.ftc.teamcode.io.IoThread;
-import org.firstinspires.ftc.teamcode.io.MecanumDevice;
-import org.firstinspires.ftc.teamcode.io.PinpointDevice;
+import org.firstinspires.ftc.teamcode.io.core.IoThread;
+import org.firstinspires.ftc.teamcode.io.devices.MecanumDevice;
+import org.firstinspires.ftc.teamcode.io.devices.PinpointDevice;
 
 public class Constants {
     /**

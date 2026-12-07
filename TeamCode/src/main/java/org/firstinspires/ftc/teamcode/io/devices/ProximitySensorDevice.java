@@ -1,4 +1,8 @@
-package org.firstinspires.ftc.teamcode.io;
+package org.firstinspires.ftc.teamcode.io.devices;
+
+import org.firstinspires.ftc.teamcode.io.core.IoDevice;
+import org.firstinspires.ftc.teamcode.io.core.IoThread;
+import org.firstinspires.ftc.teamcode.io.core.ReadPeriod;
 
 import com.qualcomm.robotcore.hardware.DigitalChannel;
 
@@ -60,7 +64,7 @@ public final class ProximitySensorDevice extends IoDevice {
     }
 
     @Override
-    void readIfDue(long nowNanos) {
+    protected void readIfDue(long nowNanos) {
         if (!reads.isDue(hasRead, lastReadNanos, nowNanos)) return;
         boolean outputLow = !pin.getState(); // output drives low on detection
         detection = new Detection(outputLow, System.nanoTime());

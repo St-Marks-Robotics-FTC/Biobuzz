@@ -1,4 +1,8 @@
-package org.firstinspires.ftc.teamcode.io;
+package org.firstinspires.ftc.teamcode.io.devices;
+
+import org.firstinspires.ftc.teamcode.io.core.IoDevice;
+import org.firstinspires.ftc.teamcode.io.core.IoThread;
+import org.firstinspires.ftc.teamcode.io.core.WritePolicy;
 
 import com.pedropathing.localization.Localizer;
 import com.pedropathing.localization.MotionState;
@@ -106,20 +110,20 @@ public final class PinpointDevice extends IoDevice implements Localizer {
     }
 
     @Override
-    void readIfDue(long nowNanos) {
+    protected void readIfDue(long nowNanos) {
         long applied = ioAppliedPoseRequest; // read before the hardware so the tag never claims more than the read includes
         pinpoint.update();
         sample = new Sample(pinpoint.state(), System.nanoTime(), applied);
     }
 
     @Override
-    double pendingChange() {
+    protected double pendingChange() {
         PoseRequest request = poseRequest;
         return request != null && request.number > ioAppliedPoseRequest ? 1 : 0;
     }
 
     @Override
-    void write() {
+    protected void write() {
         PoseRequest request = poseRequest;
         pinpoint.setPose(request.pose);
         ioAppliedPoseRequest = request.number;
