@@ -153,7 +153,6 @@ public class IntakePollen {
 
     public int ballCount() {
         int ballCount = 0;
-        if (sensor0.detection().objectDetected()) ballCount++;
         if (sensor1.detection().objectDetected()) ballCount++;
         if (sensor2.detection().objectDetected()) ballCount++;
         if (sensor3.detection().objectDetected()) ballCount++;
