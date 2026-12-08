@@ -28,6 +28,10 @@ public class Field {
     public static double MAX_SCORING_RELATIVE_Y = 54;
     public static double MIN_SCORING_RELATIVE_Y = 30;
 
+    // from Onshape 12-8-2026
+    public static double POLLEN_OFFSET = 3.714;
+    public static double NECTAR_OFFSET = 2.842;
+
     /** end configurables **/
 
     private boolean isBlueTeam;
@@ -57,6 +61,14 @@ public class Field {
 
         double robotX = robotPose.x();
         double robotY = robotPose.y();
+
+        double pollenX = robotPose.x() + Math.cos(robotPose.heading()) * POLLEN_OFFSET;
+        double pollenY = robotPose.y() + Math.sin(robotPose.heading()) * POLLEN_OFFSET;
+
+        // nectar shooter is behind center so we subtract
+        double nectarX = robotPose.x() - Math.cos(robotPose.heading()) * NECTAR_OFFSET;
+        double nectarY = robotPose.y() - Math.sin(robotPose.heading()) * NECTAR_OFFSET;
+
         double centerX = target.getCenterPose().x();
 
         Pose aimPost;
@@ -72,9 +84,14 @@ public class Field {
         double goalX = aimPost.x();
         double goalY = aimPost.y();
 
-        double dY = goalY - robotY;
-        double dX = goalX - robotX;
-        double angleToGoal = Math.atan2(dY, dX);
+        double pollenDY = goalY - pollenY;
+        double pollenDX = goalX - pollenX;
+        double nectarDY = goalY - nectarY;
+        double nectarDX = goalX - nectarX;
+
+        double nectarAngle = Math.atan2(nectarDY, nectarDX);
+        double pollenAngle = Math.atan2(pollenDY, pollenDX);
+
         double dToGoal = robotPose.distance(aimPost);
 
         // robot must be on its shooting side of the goal (in front of it, not behind the backboard)
@@ -86,9 +103,9 @@ public class Field {
         double pollenIdealRPM = getPollenRPM(robotPose, aimPost);
         double nectarIdealRPM = getNectarRPM(robotPose, aimPost);
 
-        double turretAngle = AngleUnit.normalizeRadians(angleToGoal - robotPose.heading()); // account for robot heading
+        double turretAngle = AngleUnit.normalizeRadians(pollenAngle - robotPose.heading()); // account for robot heading
 
-        return new ScoringData(canScore, dToGoal, angleToGoal, turretAngle, pollenIdealRPM, nectarIdealRPM);
+        return new ScoringData(canScore, dToGoal, nectarAngle, turretAngle, pollenIdealRPM, nectarIdealRPM);
     }
 
     private Goal getGoal(boolean isAudienceUp) {
@@ -196,28 +213,18 @@ public class Field {
         }
     }
 
-    private double velocityToRPM(double velocity)
-    {
-        // TODO: recalibrate this
-        return (velocity + 0.475726) / 0.00246641;
-    }
-
-    private double inchesToMeters(double inches) {
-        return inches * 0.0254;
-    }
-
     public static class ScoringData {
         private final boolean canScoreNectar; // whether
         private final double distance; // distance to goal in inches
-        private final double goalAngle; // angle to goal in radians
+        private final double nectarAngle; // angle to goal in radians
         private final double turretAngle; // ideal turret angle for shooting
         private final double pollenIdealRPM; // ideal RPM for pollen auto shoot
         private final double nectarIdealRPM; // ideal RPM for nectar auto shoot
 
-        public ScoringData(boolean canScoreNectar, double distance, double goalAngle, double turretAngle, double pollenIdealRPM, double nectarIdealRPM) {
+        public ScoringData(boolean canScoreNectar, double distance, double nectarAngle, double turretAngle, double pollenIdealRPM, double nectarIdealRPM) {
             this.canScoreNectar = canScoreNectar;
             this.distance = distance;
-            this.goalAngle = goalAngle;
+            this.nectarAngle = nectarAngle;
             this.turretAngle = turretAngle;
             this.pollenIdealRPM = pollenIdealRPM;
             this.nectarIdealRPM = nectarIdealRPM;
@@ -229,8 +236,8 @@ public class Field {
             return distance;
         }
 
-        public double goalAngle() {
-            return goalAngle;
+        public double nectarAngle() {
+            return nectarAngle;
         }
 
         public double turretAngle() {
@@ -249,7 +256,7 @@ public class Field {
         public String toString() {
             return "canScoreNectar: " + canScoreNectar +
                     " d: " + distance +
-                    " goalAngle: " + goalAngle +
+                    " goalAngle: " + nectarAngle +
                     " turretAngle: " + turretAngle +
                     " pollenIdealRPM: " + pollenIdealRPM +
                     " nectarIdealRPM: " + nectarIdealRPM;

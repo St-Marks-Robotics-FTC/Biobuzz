@@ -16,7 +16,7 @@ public class Flywheel {
     /** configurables **/
     public static double PRIORITY_MULTIPLIER = 1; // PIDF makes small power changes, so boost them to keep up with bigger changes
 
-    public static double FLYWHEEL_kP = 0.001; // tuned: 12-7-2026
+    public static double FLYWHEEL_kP = 0.01; // tuned: 12-8-2026
     public static double FLYWHEEL_kS = 0.0310886;
     public static double FLYWHEEL_kV = 0.000193816;
 

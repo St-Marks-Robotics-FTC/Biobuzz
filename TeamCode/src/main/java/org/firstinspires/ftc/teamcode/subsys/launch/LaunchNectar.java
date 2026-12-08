@@ -69,7 +69,7 @@ public class LaunchNectar {
             case OPENING_TRANSFER:
                 if (launchTimer.milliseconds() >= TRANSFER_OPENING_TIME) {
                     // we've waited for transfer to open so we can now start our intake at launching power
-                    intake.forward();
+                    intake.forwardShooting();
                     launchState = LaunchState.SHOOTING;
                     launchTimer.reset();
                 }

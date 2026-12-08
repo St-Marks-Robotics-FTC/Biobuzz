@@ -117,7 +117,7 @@ public abstract class BozoTeleOp extends OpMode {
         if (!isHolding) {
             double forward = -gamepad1.left_stick_y * slowModeMultiplier;
             double strafe = -gamepad1.left_stick_x * slowModeMultiplier;
-            double turn = -gamepad1.right_stick_x * TURN_RATE_MULTIPLIER * slowModeMultiplier; // reduce speed by our turn rate
+            double turn = gamepad1.right_stick_x * TURN_RATE_MULTIPLIER * slowModeMultiplier; // reduce speed by our turn rate
 
             if (gamepad1.left_bumper) {
                 // auto aim without hold
@@ -125,7 +125,7 @@ public abstract class BozoTeleOp extends OpMode {
                 double deltaTime = 0;
                 if (previousNanoTime != 0L) deltaTime = (nanoTime - previousNanoTime) / 1e9;
                 previousNanoTime = nanoTime;
-                Pose turnPose = new Pose(follower.pose().x(), follower.pose().y(), lastScoringData.goalAngle());
+                Pose turnPose = new Pose(follower.pose().x(), follower.pose().y(), lastScoringData.nectarAngle());
                 DrivePowers pedroPowers = follower.algorithm().calculateHold(follower.drivetrain, turnPose, follower.localizer.state(), true, deltaTime);
                 turn = pedroPowers.turn();
             }
@@ -229,11 +229,11 @@ public abstract class BozoTeleOp extends OpMode {
         if (gamepad1.rightBumperWasPressed()) {
             robot.pollenLaunch.startLaunch();
             // they got rid of follower.turnTo() so we have to make it ourselves
-            startHold(new Pose(follower.pose().x(), follower.pose().y(), lastScoringData.goalAngle()));
+            //startHold(new Pose(follower.pose().x(), follower.pose().y(), lastScoringData.goalAngle()));
         }
         if (gamepad1.rightBumperWasReleased()) {
             robot.pollenLaunch.stopLaunch();
-            endHold();
+            //endHold();
         }
         // driver holds left bumper until they want to shoot
         if (gamepad1.leftBumperWasReleased()) {

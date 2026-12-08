@@ -24,7 +24,7 @@ public class IntakeNectar {
     public static long READ_MILLIS = 50;
     public static long FULL_DELAY = 100;
     public static long EJECT_HOLD_MILLIS = 400; // keep reversing this long after the wrong-team color is last seen
-    public static double SHOOTING_POWER = 0.5;
+    public static double SHOOTING_POWER = 0.8;
 
     /** end configurables **/
 

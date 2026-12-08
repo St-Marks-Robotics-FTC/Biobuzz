@@ -24,7 +24,7 @@ public class IntakePollen {
     public static double HOLD_POWER = 0.0; // minimum power for balls to not fall out of intake
     public static long READ_MILLIS = 50;
     public static double FULL_DELAY = 50;
-    public static double SHOOTING_POWER = 0.5;
+    public static double SHOOTING_POWER = 1.0;
 
     /** end configurables **/
 
