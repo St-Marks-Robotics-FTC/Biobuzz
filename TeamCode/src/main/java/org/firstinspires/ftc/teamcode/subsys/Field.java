@@ -28,10 +28,6 @@ public class Field {
     public static double MAX_SCORING_RELATIVE_Y = 54;
     public static double MIN_SCORING_RELATIVE_Y = 30;
 
-    public static double STATIC_SHOT_DELAY = 0.05;
-    public static double SHOOTER_Z = 0; // TODO
-    public static double GOAL_Z = 0; // TODO
-
     /** end configurables **/
 
     private boolean isBlueTeam;
@@ -54,7 +50,6 @@ public class Field {
      */
 
     public ScoringData getScoringData(MotionState robotState) {
-        boolean isMoving = Math.hypot(robotState.velocity().vx, robotState.velocity().vy) > 0.1 * 1/inchesToMeters(1);
         Pose robotPose = robotState.pose();
         boolean isAudienceUp = (robotPose.y() < 72);
         Goal target = getGoal(isAudienceUp);
@@ -76,87 +71,6 @@ public class Field {
 
         double goalX = aimPost.x();
         double goalY = aimPost.y();
-
-        //Change GOALZ
-        final double turretZ = 0.32717; // calibrated 2-13-26
-        final double goalZ = 0.7874; // calibrated 2-13-26
-
-        // convert from inches to meters
-        double robotXMeters = inchesToMeters(robotX);
-        double robotYMeters = inchesToMeters(robotY);
-
-        double goalXMeters = inchesToMeters(goalX);
-        double goalYMeters = inchesToMeters(goalY);
-
-        final double g = 9.81;
-        final double angle = 75 * Math.PI/180;
-
-        if (!isMoving){
-            double dxN = goalXMeters - robotXMeters;
-            double dyN = goalYMeters - robotYMeters;
-            double d = Math.hypot(dxN, dyN);
-            double h = goalZ - turretZ;
-
-            double cos = Math.cos(angle);
-            double tan = Math.tan(angle);
-
-            double denom = 2 * cos * cos * (d * tan - h);
-            if (denom <= 0) return null;
-
-            double v = Math.sqrt((g * d * d) / denom);
-            double RPM = velocityToRPM(v);
-
-
-            double desiredAbsoluteHeading = Math.atan2(dyN, dxN);
-            double turretAngle = desiredAbsoluteHeading - robotPose.heading();
-        }
-        else{
-            double shotDelay = STATIC_SHOT_DELAY;
-
-            // Convert positions and velocities from inches to meters
-
-            double robotVx = inchesToMeters(robotState.velocity().vx);
-            double robotVy = inchesToMeters(robotState.velocity().vy);
-
-            //Predict robot position at firing time
-            double fireX = robotX + robotVx * shotDelay;
-            double fireY = robotY + robotVy * shotDelay;
-
-            //Compute horizontal displacement to goal
-            double dxM = goalX - fireX;
-            double dyM = goalY - fireY;
-            double d = Math.hypot(dxM, dyM);
-            double h = GOAL_Z - SHOOTER_Z;
-
-            //Compute required projectile speed ignoring robot motion
-            double cosAngle = Math.cos(angle);
-            double denom = 2 * cosAngle * cosAngle * (d * Math.tan(angle) - h);
-            if (denom <= 0) {
-                // No physical solution possible
-                return null;
-            }
-            double vReq = Math.sqrt(g * d * d / denom);
-
-            //Compute required field-frame velocity vector
-            double thetaField = Math.atan2(dyM, dxM);
-            double vReqX = vReq * Math.cos(thetaField);
-            double vReqY = vReq * Math.sin(thetaField);
-
-            //Compute required velocity relative to robot
-            double vShotX = vReqX - robotVx;
-            double vShotY = vReqY - robotVy;
-
-            //Compute turret angle relative to robot
-            double phi = Math.atan2(vShotY, vShotX);
-            double turretAngle = (phi - robotPose.heading());
-
-            //Compute shooter speed
-            double vShot = Math.hypot(vShotX, vShotY);
-            double RPM = velocityToRPM(vShot);
-        }
-
-
-
 
         double dY = goalY - robotY;
         double dX = goalX - robotX;
