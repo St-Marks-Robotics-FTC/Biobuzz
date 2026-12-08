@@ -12,7 +12,7 @@ import com.qualcomm.robotcore.util.Range;
 
 import org.firstinspires.ftc.teamcode.HandoffState;
 import org.firstinspires.ftc.teamcode.Robot;
-import org.firstinspires.ftc.teamcode.io.IoThread;
+import org.firstinspires.ftc.teamcode.io.core.IoThread;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.subsys.Field;
 import org.firstinspires.ftc.teamcode.subsys.Vision;
@@ -61,7 +61,7 @@ public abstract class BozoTeleOp extends OpMode {
         rumbleTimer = new Timer();
 
         io = new IoThread(hardwareMap);
-        robot = new Robot(io);
+        robot = new Robot(io, isBlueTeam());
         field = new Field(isBlueTeam());
         vision = new Vision(hardwareMap, isBlueTeam());
         follower = Constants.create(io); // drives through follower.manual(); turn-to-goal uses follower.hold()
@@ -278,8 +278,6 @@ public abstract class BozoTeleOp extends OpMode {
 
         // only output debug values if we're debugging - these kill our loop times
         if (IS_DEBUGGING) {
-            // intake
-            telemetryM.addData("power save", robot.pollenLaunch.intake.getPowerSaveTrigger());
             // flywheel
             telemetryM.addData("current RPM", robot.pollenLaunch.flywheel.getRPM());
             telemetryM.addData("flywheel pwr", robot.pollenLaunch.flywheel.getPower());
