@@ -93,6 +93,7 @@ public abstract class BozoTeleOp extends OpMode {
         handleShoot();
         handleFlywheel();
         handleFlower();
+        handleLight();
 
 
         if (gamepad1.backWasPressed()) { // reset field centric heading
@@ -259,6 +260,15 @@ public abstract class BozoTeleOp extends OpMode {
         }
 
         lastCanScore = canScore;
+    }
+
+    private void handleLight() {
+        // TODO: check if turret is within range to shoot as well
+        if (lastScoringData.canScoreNectar()) {
+            robot.light.green();
+        } else {
+            robot.light.red();
+        }
     }
 
     private void updateLastScoringData() {
