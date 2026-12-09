@@ -4,7 +4,6 @@ package org.firstinspires.ftc.teamcode.subsys.visionTools;
 public final class VisionFix {
     private VisionFix() {}
 
-    /** Calibration constants. All angles in radians, all lengths in inches. */
     public static final class Config {
         final double pivotY;          // Pedro y of the hinge line
         final double pivotZ;          // Limelight z of the hinge axis

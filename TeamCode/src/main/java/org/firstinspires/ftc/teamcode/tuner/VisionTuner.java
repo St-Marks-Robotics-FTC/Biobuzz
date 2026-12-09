@@ -40,7 +40,7 @@ public class VisionTuner extends OpMode {
             "fixedX", "fixedY", "fixedHeading",
             "fullX", "fullY",
             "tagCount", "avgDist", "stdX", "stdY",
-            "hiveTiltDeg", "zCheck", "hiveState", "status");
+            "hiveTiltDeg", "zCheck", "hiveState", "status", "acqDelayMs");
 
     private HWScheduler scheduler;
     private Drive drive;
@@ -102,7 +102,7 @@ public class VisionTuner extends OpMode {
         handleDrive();
 
         Pose odo = follower.pose();
-        Vision.VisionResult fixed = vision.update(odo.heading(), Math.hypot(follower.velocity().vx, follower.velocity().vy));
+        Vision.VisionResult fixed = vision.update(odo.heading(), follower.velocity());
         recordFrame(odo, fixed);
 
         scheduler.update(loopTimer.nanoseconds());
@@ -133,8 +133,6 @@ public class VisionTuner extends OpMode {
             drive.driveFieldCentric(forward * flip, strafe * flip, turn, follower.pose().heading(), slowModeMultiplier);
         }
     }
-
-    // ---------------------------------------------------------------- recording
 
     private void startRecording() {
         try {
@@ -218,7 +216,8 @@ public class VisionTuner extends OpMode {
                 .append(num(vision.getLastHiveTiltDeg(), 3)).append(',')
                 .append(num(vision.getLastZCheck(), 3)).append(',')
                 .append(fixed != null ? vision.getLastHiveState().name() : "").append(',')
-                .append(vision.getLastRejectReason());
+                .append(vision.getLastRejectReason()).append(',')
+                .append(num(vision.getLastAcquisitionDelayMs(), 0));
 
         try {
             writer.write(row.toString());
@@ -230,14 +229,10 @@ public class VisionTuner extends OpMode {
             stopRecording();
         }
     }
-
-    /** Fixed-decimal number with '.' separator; blank for NaN/infinite so CSV readers see a missing value. */
     private static String num(double value, int decimals) {
         if (Double.isNaN(value) || Double.isInfinite(value)) return "";
         return String.format(Locale.US, "%." + decimals + "f", value);
     }
-
-    // ---------------------------------------------------------------- telemetry
 
     private void updateTelemetry(Pose odo, Vision.VisionResult fixed) {
         telemetryM.addLine("A: record | start: robot/field centric | back: re-zero | bumpers: BLUE/RED");
@@ -250,17 +245,15 @@ public class VisionTuner extends OpMode {
         if (!ioError.isEmpty()) telemetryM.addData("CSV ERROR", ioError);
         telemetryM.addData("odo x", odo.x());
         telemetryM.addData("odo y", odo.y());
-        telemetryM.addData("odo heading (deg)", Math.toDegrees(odo.heading()));
-        telemetryM.addData("last frame", vision.getLastRejectReason());
-        telemetryM.addData("hive tilt (deg)", vision.getLastHiveTiltDeg());
-        telemetryM.addData("z check (in)", vision.getLastZCheck());
         // Only the frame accepted this loop. Raw = the Limelight's own botpose (inches); getLastBotPose() is the FIXED pose, not raw.
         Position raw = fixed == null ? null : vision.getLastProcessedResult().getBotpose().getPosition().toUnit(DistanceUnit.INCH);
         telemetryM.addData("vision raw pos", raw == null ? "-" : String.format(Locale.US, "(%.1f, %.1f)", raw.x, raw.y));
         telemetryM.addData("fixed pos", fixed == null ? "-" : fixed.pose().toString());
-        telemetryM.addData("last hive state", vision.getLastHiveState());
         telemetryM.addData("vision gap x", raw == null ? "-" : Math.abs(raw.x - odo.x()));
         telemetryM.addData("vision gap y", raw == null ? "-" : Math.abs(raw.y - odo.y()));
+        telemetryM.addData("fixed gap x", fixed == null ? "-" : Math.abs(fixed.pose().x() - odo.x()));
+        telemetryM.addData("fixed gap y", fixed == null ? "-" : Math.abs(fixed.pose().y() - odo.y()));
+
         telemetryM.update(telemetry);
     }
 }

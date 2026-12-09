@@ -10,6 +10,9 @@
 package org.firstinspires.ftc.teamcode.subsys;
 
 import com.pedropathing.math.Pose;
+import com.pedropathing.math.Velocity;
+import com.pedropathing.follower.Follower;
+import org.firstinspires.ftc.teamcode.pedro.Constants;
 import com.pedropathing.utils.Timer;
 import com.qualcomm.hardware.limelightvision.LLResult;
 import com.qualcomm.hardware.limelightvision.LLStatus;
@@ -21,6 +24,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
 import org.firstinspires.ftc.robotcore.external.navigation.Position;
 import org.firstinspires.ftc.teamcode.Tunables;
+import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.subsys.visionTools.HeadingHistory;
 import org.firstinspires.ftc.teamcode.subsys.visionTools.VisionFix;
 
@@ -48,6 +52,7 @@ public class Vision {
      */
     public static class VisionResult {
         private final Pose pose;
+
         private final long acquisitionTimeMs;
         private final int tagCount;
         private final double avgTagDistance;
@@ -88,6 +93,7 @@ public class Vision {
     private LLResult lastProcessedResult; // the exact Limelight frame the last update() call looked at
     private String lastRejectReason = "none"; // why the last update() call returned null ("accepted" if it didn't)
     private double lastHiveTiltDeg = Double.NaN; // solved HIVE tilt of the last frame that got that far
+    private double lastAcquisitionDelayMs = Double.NaN; // wall-clock ms from the last new frame's computed capture time to update() seeing it
 
     private final Timer staleTimer; // how stale lastBotPose is
 
@@ -123,15 +129,22 @@ public class Vision {
     // return staleness of the last accepted botpose in milliseconds
     public double getStaleness() { return staleTimer.get(TimeUnit.MILLISECONDS); }
 
+
     /**
      * Processes the newest Limelight frame.
-     * @param heading robot heading in radians (recorded for capture-time heading lookup)
-     * @param speed   current robot translational speed in in/s, must be finite and >= 0; frames are rejected
-     *                while it exceeds {@link Tunables#visionMaxFrameSpeed} because vision lags odometry
+     * @param heading  robot heading in radians (recorded for capture-time heading lookup)
+     * @param velocity robot velocity from the follower; must be non-null with finite vx, vy, omega. Frames are rejected
+     *                 while speed exceeds {@link Tunables#visionMaxFrameSpeed} or |omega| exceeds
+     *                 {@link Tunables#visionMaxFrameOmega}, because vision lags odometry and blurs while turning
      * @return the accepted fix, or null (see {@link #getLastRejectReason()})
      */
-    public VisionResult update(double heading, double speed) {
-        if (!(speed >= 0) || Double.isInfinite(speed)) throw new IllegalArgumentException("speed must be finite and >= 0: " + speed);
+    public VisionResult update(double heading, Velocity velocity) {
+        if (velocity == null) throw new IllegalArgumentException("velocity must not be null");
+        double speed = Math.hypot(velocity.vx, velocity.vy);
+        double omega = Math.abs(velocity.omega);
+        if (!Double.isFinite(speed) || !Double.isFinite(omega)) {
+            throw new IllegalArgumentException("velocity must be finite: vx=" + velocity.vx + " vy=" + velocity.vy + " omega=" + velocity.omega);
+        }
         long nowMs = System.nanoTime() / 1000000; // monotonic: HeadingHistory only accepts non-decreasing time
         headingHistory.record(nowMs, heading);
 
@@ -139,15 +152,21 @@ public class Vision {
         lastProcessedResult = result;
         lastZCheck = Double.NaN; // only valid for frames that went through the fixer
         lastHiveTiltDeg = Double.NaN;
+        lastAcquisitionDelayMs = Double.NaN;
 
         if (!isReasonable(result)) return reject("no valid result");
 
         // Only process each picture once. Mark it seen even if it is later rejected, otherwise
         // a bad frame would be counted as a new rejection every loop.
         if (!isNewFrame(result)) return reject("duplicate frame");
+        long latencyMs = Math.round(result.getCaptureLatency() + result.getTargetingLatency());
+        long acquisitionTimeMs = result.getControlHubTimeStamp() - latencyMs;
+        lastAcquisitionDelayMs = System.currentTimeMillis() - acquisitionTimeMs;
 
-        if (result.getBotposeTagCount() < Tunables.minTagCount) return reject("too few tags");
+        if (result.getBotposeTagCount() < Tunables.minTagThreshold) return reject("too few tags");
+        if (result.getBotposeTagCount() > Tunables.maxTagThreshold) return reject("too many tags");
         if (speed > Tunables.visionMaxFrameSpeed) return reject("moving too fast");
+        if (omega > Tunables.visionMaxFrameOmega) return reject("turning too fast");
 
         Pose3D botpose3D = result.getBotpose();
         if (botpose3D == null) return reject("no botpose");
@@ -201,8 +220,6 @@ public class Vision {
         hasBotPose = true;
         staleTimer.reset();
 
-        long latencyMs = Math.round(result.getCaptureLatency() + result.getTargetingLatency());
-        long acquisitionTimeMs = result.getControlHubTimeStamp() - latencyMs;
 
         double[] stdDev = result.getStddevMt1();
         double stdX = stdDev != null && stdDev.length > 0 ? Math.abs(stdDev[0]) * METERS_TO_INCHES : 0;
@@ -256,6 +273,15 @@ public class Vision {
     /** Solved HIVE tilt (deg) of the last processed frame; NaN if it was rejected before the tilt was solved. */
     public double getLastHiveTiltDeg() {
         return lastHiveTiltDeg;
+    }
+
+    /**
+     * Wall-clock ms between where Fusion believes the last new frame was captured (Limelight-reported latency only)
+     * and update() seeing it; NaN if no new frame was processed. The true capture-to-update delay minus this value
+     * is what Tunables.fusionExtraLatencyMs should be.
+     */
+    public double getLastAcquisitionDelayMs() {
+        return lastAcquisitionDelayMs;
     }
 
     private VisionResult reject(String reason) {

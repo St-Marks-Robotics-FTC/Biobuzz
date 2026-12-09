@@ -76,7 +76,7 @@ public abstract class BozoTeleOp extends OpMode {
 
         follower.update();
 
-        vision.update(follower.pose().heading(), Math.hypot(follower.velocity().vx, follower.velocity().vy));
+        vision.update(follower.pose().heading(), follower.velocity());
         fusion.update(follower.pose(), follower.velocity(), vision.getResult());
 
         Pose relocalized = fusion.takeRelocalization(); // odometry is wrong (bad start pose, got hit): jump it to vision

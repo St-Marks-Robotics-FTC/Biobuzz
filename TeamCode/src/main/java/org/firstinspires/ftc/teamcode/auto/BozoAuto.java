@@ -18,23 +18,6 @@ import org.firstinspires.ftc.teamcode.subsys.Vision;
 
 import java.util.concurrent.TimeUnit;
 
-/**
- * Autonomous. Poses are documented in {@link AutoConfig}; the state machine is {@link State}.
- *
- * <pre>
- * SHARED   start -> shoot -> intermediate -> refuel -> shoot -> (look at the hive)
- *
- * There are only two physical flowers: the scoring flower (scoring side) and the audience flower (audience side).
- *
- * hive TIPPED  -> CASE1: tippedShoot, scoring flower, tippedShoot, audience flower, checkpoint (every "shoot" fires the flywheel)
- *     made all 8      -> CASE1A: original shoot pose, shoot, park
- *     missed some     -> CASE1B: tippedShoot, shoot, park
- *
- * hive NOT tipped -> CASE2: shoot again, audience flower, checkpoint
- *     tipped now      -> CASE2A: tippedShoot, shoot, scoring flower, tippedShoot, shoot, park
- *     still not       -> CASE2B: original shoot pose, shoot, scoring flower, park
- * </pre>
- */
 public abstract class BozoAuto extends OpMode {
     protected AutoConfig config;
     protected abstract AutoConfig buildConfig();
@@ -322,7 +305,7 @@ public abstract class BozoAuto extends OpMode {
                 if (!follower.isBusy()) {
                     robot.flower.goDown();
                     // Limelight sees the tags => the hive did NOT flip => CASE2; otherwise it tipped => CASE1
-                    if (Vision.limelight.getLatestResult().getBotposeTagCount() > Tunables.tagThreshold) {
+                    if (Vision.limelight.getLatestResult().getBotposeTagCount() > Tunables.minTagThreshold) {
                         setState(State.CASE2_SPEED_UP_SHOOT_2); // already at the shoot pose, no travel
                     } else {
                         driveThen(shootToTippedShootPath, State.CASE1_TRAVEL_TO_SHOOT_2);
@@ -417,7 +400,7 @@ public abstract class BozoAuto extends OpMode {
                     }
                     */
 
-                    if (Vision.limelight.getLatestResult().getBotposeTagCount() > Tunables.tagThreshold) driveThen(audienceCheckpointToShootPath, State.CASE1A_TRAVEL_TO_SHOOT_4);
+                    if (Vision.limelight.getLatestResult().getBotposeTagCount() > Tunables.minTagThreshold) driveThen(audienceCheckpointToShootPath, State.CASE1A_TRAVEL_TO_SHOOT_4);
                     else driveThen(audienceCheckpointToTippedShootPath, State.CASE1B_TRAVEL_TO_SHOOT_4);
                 }
                 break;
@@ -504,7 +487,7 @@ public abstract class BozoAuto extends OpMode {
                     }
                     */
 
-                    if (Vision.limelight.getLatestResult().getBotposeTagCount() < Tunables.tagThreshold) driveThen(audienceCheckpointToTippedShootPath, State.CASE2A_TRAVEL_TO_SHOOT_3);
+                    if (Vision.limelight.getLatestResult().getBotposeTagCount() < Tunables.minTagThreshold) driveThen(audienceCheckpointToTippedShootPath, State.CASE2A_TRAVEL_TO_SHOOT_3);
                     else driveThen(audienceCheckpointToShootPath, State.CASE2B_TRAVEL_TO_SHOOT_3);
                 }
                 break;
@@ -626,7 +609,7 @@ public abstract class BozoAuto extends OpMode {
     @Override
     public void loop() {
         loopTimer.reset();
-        vision.update(follower.pose().heading(), Math.hypot(follower.velocity().vx, follower.velocity().vy));
+        vision.update(follower.pose().heading(), follower.velocity());
         follower.update();
         robot.flywheel.update(targetRPM, robot.getExpansionHubVoltage()); // re-run PIDF every loop so RPM actually converges on target also dih
         robot.update(); // advances the shooting state machine and intake power-save

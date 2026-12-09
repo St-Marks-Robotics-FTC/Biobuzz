@@ -75,7 +75,8 @@ public class Tunables {
 
     /** auto shooting sequence tunables (used in auto/BozoAuto.java) **/
 
-    public static double tagThreshold = 3; // amount of tags we need at least
+    public static double minTagThreshold = 3; // amount of tags we need at least
+    public static double maxTagThreshold = 4; //amount of tags at most (cuz apparently more tags != better accuracy)
     public static double shootRPM = 3100; // target flywheel RPM while lined up to shoot
     public static double flywheelRPMMargin = 75; // how close to shootRPM we must be before feeding balls
     public static long flowerRefuelDurationMillis = 625; // how long to intake while driving through the refuel line
@@ -110,35 +111,12 @@ public class Tunables {
     public static double visionMaxSpeed = 81; // in/s, pedro maxAchievableForwardVelocity
     public static double visionJumpMargin = 4; // in, allowed frame noise
     public static double visionMaxFrameSpeed = 20; // in/s, frames while driving faster than this are rejected (vision lags odo ~0.1-0.15 s; mean offset jumps above ~20 in/s)
+    public static double visionMaxFrameOmega = 1.0; // rad/s, frames while turning faster than this are rejected (heading error is ~2 deg below 0.25, ~4.5 deg at 1-1.5, ~8 deg above 1.5)
     public static int visionJumpRejectsBeforeReset = 5; // jump-rejected frames before vision re-acquires a moved robot
-    public static int minTagCount = 3; // minimum amount of tags seen in a frame necessary to update our botpose
 
     // VisionTunerAuto / VisionDataCollector: automatic grid sweep used to fit the camera/hive models
     public static double visionTunerSpotX = 72;
     public static double visionTunerSpotY = 72;
-    public static double visionTunerRobotLength = 18; // in
-    public static double visionTunerRobotWidth = 18; // in
-    public static double visionTunerWallMargin = 2; // in, extra clearance kept from field elements
-    public static double visionTunerGridSpacing = 12; // in between sample spots
-    public static double visionTunerHeadingStepDegrees = 45; // degrees between samples at each spot
-    public static int visionTunerSettleMillis = 500; // wait after a move before sampling
-    public static int visionTunerMoveTimeoutMillis = 8000; // give up on a leg/heading after this long
-    public static double visionTunerSpeed = 0.35; // fraction of max path speed while collecting
-    public static double visionTunerHeadingToleranceDegrees = 3;
-    public static double visionTunerPositionTolerance = 1.5; // in
-    public static int visionTunerMinTags = 2; // frames with fewer tags are counted as dropped
-    public static int visionTunerSamplesPerHeading = 5;
-    public static int visionTunerSampleTimeoutMillis = 3000;
-    public static double visionTunerTrueZ = 9; // in, camera height written to the CSV for fit_hive.py
-    // field-element rectangles to keep the collector away from (measure these on the real field)
-    public static double visionTunerObstacleAMinX = 44;
-    public static double visionTunerObstacleAMinY = 54;
-    public static double visionTunerObstacleAMaxX = 100;
-    public static double visionTunerObstacleAMaxY = 62;
-    public static double visionTunerObstacleBMinX = 44;
-    public static double visionTunerObstacleBMinY = 83;
-    public static double visionTunerObstacleBMaxX = 100;
-    public static double visionTunerObstacleBMaxY = 91;
 
     /** field tunables (used in Field.java) **/
 
@@ -159,7 +137,7 @@ public class Tunables {
 
     /** fusion tunables (used in Fusion.java) **/
     public static double fusionStartStd = 2; // how unsure we are about our starting pose after auto
-    public static double fusionOdoVariancePerInch = 0.022; // how much odometry uncertainty grows per inch driven (in^2 per in)
+    public static double fusionOdoVariancePerInch = 0.045; // how much odometry uncertainty grows per inch driven (in^2 per in)
     public static double fusionOdoMaxSpeed = 56.53; // Maximum speed of robot
     public static double fusionOdoJumpMargin = 4; // in, allowed odometry noise/timing error before a sample is dropped
     public static int fusionOdoRejectsBeforeReset = 5; // consecutive teleports before accepting a real re-localization
@@ -169,9 +147,10 @@ public class Tunables {
     public static double fusionTurnStd = 1.0; // extra vision error per rad/s of turning (motion blur)
     public static double fusionMinVisionStd = 0.7; // never trust a vision frame more than this, even if everything says it's perfect
     public static double fusionGateSigmas = 3; // reject vision frames more than this many std devs from our estimate
-    public static int fusionRejectsBeforeDoubt = 10; // rejected frames in a row before we start doubting odometry instead
+    public static int fusionRejectsBeforeDoubt = 5; // rejected frames in a row before we start doubting odometry instead
     public static int fusionRelocalizeFrames = 5; // rejected frames in a row that agree with each other before we drop odometry and jump to vision (bad start pose, got hit)
     public static double fusionRelocalizeAgreement = 4; // in, rejected frames within this of their running mean count as agreeing
+    public static double fusionRelocalizeHeadingDeg = 20; // deg, vision yaw farther than this from the odometry heading for fusionRelocalizeFrames frames in a row means the odometry heading is wrong
     public static double fusionExtraLatencyMs = 0; // extra delay on top of what the Limelight reports; tune if fused pose wobbles when driving
 
     /** hardware scheduler tunables (used in HWScheduler.java) **/

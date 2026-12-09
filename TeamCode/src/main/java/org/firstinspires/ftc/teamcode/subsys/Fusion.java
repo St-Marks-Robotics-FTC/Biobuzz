@@ -1,31 +1,4 @@
-/**
- * Fuses odometry (fast, smooth, but slowly drifts) with Limelight vision (no drift, but noisy and delayed).
- *
- * This is a Kalman filter: one filter for x and one for y (see KalmanFilter.java).
- * The state is the robot's real field position in inches.
- *
- *   PREDICT (every loop, using TeleOp odometry):
- *     x = x + odometryDelta
- *     P = P + Q grows with distance driven
- *
- *   UPDATE (new vision frame):
- *     K = P / (P + R)    R is the vision uncertainty for this frame
- *     x = x + K * (vision - x)
- *     P = (1 - K) * P
- *
- * Heading always comes straight from the Pinpoint IMU; only x/y are filtered.
- *
- * Vision is delayed, so the frame is first moved forward by the odometry displacement
- * that happened between the picture and now. This lets the filter update the current pose
- * without keeping a full delayed-state history.
- *
- * USAGE: Fusion doesn't own the follower or the vision; every loop, the OpMode updates both
- * and hands their data in:
- *   follower.update();
- *   vision.update(follower.pose().heading(), Math.hypot(follower.velocity().vx, follower.velocity().vy));
- *   fusion.update(follower.pose(), follower.velocity(), vision.getResult());
- *   Pose fused = fusion.getPose();
- */
+
 
 package org.firstinspires.ftc.teamcode.subsys;
 
@@ -252,13 +225,6 @@ public class Fusion {
         lastResult = "accepted";
     }
 
-    /**
-     * Records one rejected vision estimate (already moved to the current odometry frame).
-     * Postcondition: agreeingRejects is the length of the current streak of rejected estimates that each lie within
-     * Tunables.fusionRelocalizeAgreement inches of the running mean of the streak; a disagreeing estimate restarts
-     * the streak at 1.
-     * @return true once the streak reaches Tunables.fusionRelocalizeFrames
-     */
     private boolean rejectsAgreeWithEachOther(double estimateX, double estimateY) {
         if (agreeingRejects > 0
                 && Math.hypot(estimateX - agreedX, estimateY - agreedY) <= Tunables.fusionRelocalizeAgreement) {
@@ -273,11 +239,7 @@ public class Fusion {
         return agreeingRejects >= Tunables.fusionRelocalizeFrames;
     }
 
-    /**
-     * Throws away the current position estimate and trusts the agreeing vision streak instead.
-     * Precondition: agreeingRejects >= 1. Postcondition: the filters sit on the streak mean with the latest frame's
-     * variance, the streak and reject counters are cleared.
-     */
+
     private void relocalize(double x, double y, double heading, double visionVarianceX, double visionVarianceY) {
         filterX.reset(x, visionVarianceX);
         filterY.reset(y, visionVarianceY);
@@ -297,23 +259,22 @@ public class Fusion {
         double distanceRatio = avgDistance / Math.max(1e-6, Tunables.fusionVisionRefDistance);
         double tagStd = Tunables.fusionVisionBaseStd * distanceRatio * distanceRatio / Math.sqrt(tagCount);
 
-        // Limelight's own std dev: take whichever of the two is more pessimistic
+
         double limelightStdX = isFinite(result.stdDevX()) ? Math.abs(result.stdDevX()) : 0;
         double limelightStdY = isFinite(result.stdDevY()) ? Math.abs(result.stdDevY()) : 0;
         double stdX = Math.max(tagStd, limelightStdX);
         double stdY = Math.max(tagStd, limelightStdY);
 
-        // turning blurs the image.
-        // Use the velocity from the moment the picture was taken, not our current velocity.
+
         double speedStd = Math.hypot(odoThen.vx, odoThen.vy) * Tunables.fusionTimingErrorMs / 1000.0;
         double turnStd = Math.abs(odoThen.omega) * Tunables.fusionTurnStd;
         double motionStd = Math.hypot(speedStd, turnStd);
 
-        // independent errors add like hypotenuse
+
         stdX = Math.hypot(stdX, motionStd);
         stdY = Math.hypot(stdY, motionStd);
 
-        // never let a frame claim to be perfect
+
         lastVisionStdX = Math.max(stdX, Tunables.fusionMinVisionStd);
         lastVisionStdY = Math.max(stdY, Tunables.fusionMinVisionStd);
     }
