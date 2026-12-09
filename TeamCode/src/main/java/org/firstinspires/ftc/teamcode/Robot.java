@@ -44,9 +44,9 @@ public class Robot {
     }
 
     public int updateIntakeOP() { // returns ball count
-        if (pollenLaunch.isLaunching() || nectarLaunch.isLaunching()) return 0;
-
         int ballCount = pollenLaunch.intake.ballCount() + nectarLaunch.intake.ballCount();
+
+        if (pollenLaunch.isLaunching() || nectarLaunch.isLaunching()) return 0;
 
         if (ballCount >= 4) {
             pollenLaunch.intake.off();

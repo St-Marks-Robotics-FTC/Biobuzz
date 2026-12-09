@@ -64,7 +64,7 @@ public class IntakePollen {
                 off();
                 break;
             case FORWARD:
-                if (isFull() && USE_POWER_SAVE && !overridePowerSave) {
+                if (ballCount() == 4 && USE_POWER_SAVE && !overridePowerSave) {
                     off();
                     return;
                 } else {
@@ -140,17 +140,6 @@ public class IntakePollen {
         }
     }
 
-    public boolean isFull() {
-        if (ballCount() < 4) {
-            fullTimer.reset();
-            return false;
-        }
-        if (ballCount() == 4 && fullTimer.milliseconds() >= FULL_DELAY) {
-            return true;
-        }
-        return false;
-    }
-
     public int ballCount() {
         int ballCount = 0;
         if (sensor0.detection().objectDetected()) ballCount++;
@@ -159,6 +148,12 @@ public class IntakePollen {
         if (sensor3.detection().objectDetected()) ballCount++;
 
         if (ballCount == 3 && getCurrent() >= FULL_AMPS) ballCount = 4;
+
+        if (ballCount < 4) {
+            fullTimer.reset();
+        } else if (fullTimer.milliseconds() <= FULL_DELAY) {
+            ballCount = 3;
+        }
 
         return ballCount;
     }
