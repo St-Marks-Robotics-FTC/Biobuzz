@@ -8,6 +8,8 @@ public class AutoConfig {
     public final Pose startPose;
     /** audience-side shoot pose; also the "original" shoot pose that CASE1A/CASE2B return to **/
     public final Pose shootPose;
+    /** waypoint between {@link #startPose} and {@link #refuelPose}, on the wall like both of them **/
+    public final Pose intermediatePose;
     /** where we pick up balls before the hive is judged **/
     public final Pose refuelPose;
 
@@ -51,6 +53,7 @@ public class AutoConfig {
     public AutoConfig(
             Pose startPose,
             Pose shootPose,
+            Pose intermediatePose,
             Pose refuelPose,
             Pose tippedControlPose1,
             Pose tippedControlPose2,
@@ -72,6 +75,7 @@ public class AutoConfig {
     ) {
         this.startPose = startPose;
         this.shootPose = shootPose;
+        this.intermediatePose = intermediatePose;
         this.refuelPose = refuelPose;
         this.tippedControlPose1 = tippedControlPose1;
         this.tippedControlPose2 = tippedControlPose2;

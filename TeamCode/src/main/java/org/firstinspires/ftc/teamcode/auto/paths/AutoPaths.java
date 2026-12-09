@@ -17,7 +17,7 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  * shoot pose. Paths are shared between cases where the move is identical.
  */
 public final class AutoPaths {
-    /** fraction of the start -> refuel path spent holding the start heading before turning **/
+    /** fraction of the intermediate -> refuel path spent holding the intermediate heading before turning **/
     private static final double REFUEL_ROTATE_START = 0.7;
 
     /** One physical flower: waypoint in front of it, the flower, and the creep-in / back-out paths between them. **/
@@ -42,8 +42,8 @@ public final class AutoPaths {
     public final FlowerSite scoringFlower;
     public final FlowerSite audienceFlower;
 
-    // ---- SHARED: start -> refuel -> shoot
-    public final Path startToRefuel, refuelToShoot;
+    // ---- SHARED: start -> intermediate -> refuel -> shoot
+    public final Path startToIntermediate, intermediateToRefuel, refuelToShoot;
 
     // ---- toward the scoring side
     public final Path shootToTippedShoot;
@@ -64,10 +64,11 @@ public final class AutoPaths {
         audienceFlower = new FlowerSite("audience flower", c.audienceFlowerIntermediatePose, c.audienceFlowerPose);
 
         // ---------------------------------------------------------------- SHARED
-        startToRefuel = limitSpeed(
-                line(c.startPose, c.refuelPose).heading(Interpolator.piecewise()
-                        .until(REFUEL_ROTATE_START, Interpolator.constant(c.startPose))
-                        .until(1.0, Interpolator.linear(c.startPose, c.refuelPose))),
+        startToIntermediate = plainLine(c.startPose, c.intermediatePose);
+        intermediateToRefuel = limitSpeed(
+                line(c.intermediatePose, c.refuelPose).heading(Interpolator.piecewise()
+                        .until(REFUEL_ROTATE_START, Interpolator.constant(c.intermediatePose))
+                        .until(1.0, Interpolator.linear(c.intermediatePose, c.refuelPose))),
                 BozoAuto.FLOWER_INTAKE_SPEED);
         refuelToShoot = plainLine(c.refuelPose, shoot);
 
