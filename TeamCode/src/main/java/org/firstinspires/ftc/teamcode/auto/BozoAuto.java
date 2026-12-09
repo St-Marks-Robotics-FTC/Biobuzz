@@ -15,7 +15,7 @@ import org.firstinspires.ftc.teamcode.auto.steps.RobotSteps;
  * The solo hive autonomous; Blue and Red only supply poses and the alliance. The route is {@link #buildRoute}.
  *
  * <pre>
- * SHARED   start -> shoot -> intermediate -> refuel -> shoot -> (look at the hive)
+ * SHARED   start (on the wall, turret aims) -> refuel -> shoot -> (look at the hive)
  *
  * tags NOT visible (hive TIPPED) -> CASE1: tippedShoot, scoring flower, tippedShoot, audience flower, checkpoint
  *     tags visible     -> CASE1A: original shoot pose, shoot, park
@@ -99,10 +99,8 @@ public abstract class BozoAuto extends AutoOpMode {
                 branch("tags visible", s::hiveTagsVisible, case2B, case2A));
 
         return sequence("hive auto",
-                s.spinUpFlywheels(), // spin up while driving to the first shot
-                s.travelShoot("first shoot", p.startToShoot),
-                s.drive("to intermediate", p.shootToIntermediate),
-                s.refuel(p.intermediateToRefuel),
+                s.spinUpFlywheels(), // spin up while driving to the pickup
+                s.refuel(p.startToRefuel),
                 s.drive("refuel to shoot", p.refuelToShoot),
                 s.flowerDown(),
                 branch("tags visible", s::hiveTagsVisible, case2, case1));

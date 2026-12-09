@@ -4,12 +4,10 @@ import com.pedropathing.math.Pose;
 
 public class AutoConfig {
     // ---------------------------------------------------------------- SHARED (before the hive is judged)
-    /** where the robot is placed at init **/
+    /** where the robot is placed at init: on the wall at the refuel pose's y, heading away from the goal side so the turret does the aiming **/
     public final Pose startPose;
     /** audience-side shoot pose; also the "original" shoot pose that CASE1A/CASE2B return to **/
     public final Pose shootPose;
-    /** waypoint between {@link #shootPose} and {@link #refuelPose} **/
-    public final Pose intermediatePose;
     /** where we pick up balls before the hive is judged **/
     public final Pose refuelPose;
 
@@ -53,7 +51,6 @@ public class AutoConfig {
     public AutoConfig(
             Pose startPose,
             Pose shootPose,
-            Pose intermediatePose,
             Pose refuelPose,
             Pose tippedControlPose1,
             Pose tippedControlPose2,
@@ -75,7 +72,6 @@ public class AutoConfig {
     ) {
         this.startPose = startPose;
         this.shootPose = shootPose;
-        this.intermediatePose = intermediatePose;
         this.refuelPose = refuelPose;
         this.tippedControlPose1 = tippedControlPose1;
         this.tippedControlPose2 = tippedControlPose2;
