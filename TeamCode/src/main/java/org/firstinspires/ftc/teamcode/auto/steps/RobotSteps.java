@@ -34,12 +34,12 @@ public final class RobotSteps {
         return timeout(ctx.clockMillis, () -> BozoAuto.MAX_TRAVEL_TO_REFUEL_TIME, drive(label, path));
     }
 
-    /** Starts commanding {@link BozoAuto#SHOOT_RPM}. **/
-    public Step spinUpFlywheel() {
-        return instant("spin up flywheel", ctx::spinUpFlywheel);
+    /** Both flywheels start following the auto RPM for the robot's pose. **/
+    public Step spinUpFlywheels() {
+        return instant("spin up flywheels", ctx::spinUpFlywheels);
     }
 
-    /** Waits for flywheel speed, launches, done when the launch ends. **/
+    /** Waits for both flywheels' speed, launches both launchers, done when both launches end. **/
     public Step shoot() {
         return new ShootStep(ctx);
     }
@@ -65,7 +65,7 @@ public final class RobotSteps {
     public Step collectFlower(FlowerSite site, Path approach) {
         return sequence("collect " + site.name,
                 instant("intake on, flower down", () -> {
-                    robot.pollenLaunch.intake.forward();
+                    ctx.intakeForward();
                     robot.flower.goDown();
                 }),
                 drive("to intermediate", approach),
@@ -80,7 +80,7 @@ public final class RobotSteps {
     public Step refuel(Path path) {
         return sequence("refuel",
                 creep("creep to refuel pose", path),
-                instant("intake on", robot.pollenLaunch.intake::forward),
+                instant("intake on", ctx::intakeForward),
                 waitMillis(ctx.clockMillis, () -> BozoAuto.REFUEL_DURATION_MILLIS));
     }
 
@@ -111,7 +111,7 @@ public final class RobotSteps {
         @Override public void cancel() { ctx.follower.stop(); }
     }
 
-    /** Waits for flywheel speed, starts the launch once, finishes when it ends. Cancelled mid-feed it ends the launch. **/
+    /** Waits for both flywheels, starts both launches once, finishes when both end. Cancelled mid-feed it ends both. **/
     private static final class ShootStep implements Step {
         private final AutoContext ctx;
         private boolean launched;
@@ -123,14 +123,18 @@ public final class RobotSteps {
 
         @Override public boolean update() {
             if (!launched) {
-                if (!ctx.isFlywheelWithinMargin()) return false; // never feed balls below speed
+                if (!ctx.areFlywheelsWithinMargin()) return false; // never feed balls below speed
                 ctx.robot.pollenLaunch.startLaunch();
+                ctx.robot.nectarLaunch.startLaunch();
                 launched = true;
                 return false;
             }
-            return !ctx.robot.pollenLaunch.isLaunching();
+            return !ctx.robot.pollenLaunch.isLaunching() && !ctx.robot.nectarLaunch.isLaunching();
         }
 
-        @Override public void cancel() { ctx.robot.pollenLaunch.stopLaunch(); }
+        @Override public void cancel() {
+            ctx.robot.pollenLaunch.stopLaunch();
+            ctx.robot.nectarLaunch.stopLaunch();
+        }
     }
 }

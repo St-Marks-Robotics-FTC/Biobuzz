@@ -4,50 +4,81 @@ import com.pedropathing.follower.Follower;
 
 import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.auto.BozoAuto;
+import org.firstinspires.ftc.teamcode.subsys.Field;
 import org.firstinspires.ftc.teamcode.subsys.Vision;
+import org.firstinspires.ftc.teamcode.subsys.launch.Flywheel;
 
 import java.util.function.LongSupplier;
 
-/** Robot, follower, camera, clock, and the flywheel's commanded RPM; one instance shared by all steps. **/
+/** Robot, follower, camera, field model, clock, and whether the flywheels are spun up; one instance shared by all steps. **/
 public final class AutoContext {
     public final Robot robot;
     public final Follower follower;
     public final Vision vision;
+    public final Field field;
     /** monotonic milliseconds **/
     public final LongSupplier clockMillis = () -> System.nanoTime() / 1_000_000L;
 
-    /** RPM we are commanding; 0 means off **/
-    private double targetRPM = 0;
+    /** true while both flywheels should follow the auto-computed RPM for the current pose; false means idle **/
+    private boolean flywheelsOn = false;
 
-    public AutoContext(Robot robot, Follower follower, Vision vision) {
+    public AutoContext(Robot robot, Follower follower, Vision vision, Field field) {
         this.robot = robot;
         this.follower = follower;
         this.vision = vision;
+        this.field = field;
     }
 
-    public double targetRPM() {
-        return targetRPM;
+    public boolean flywheelsOn() {
+        return flywheelsOn;
     }
 
-    /** Commands {@link BozoAuto#SHOOT_RPM}. **/
-    public void spinUpFlywheel() {
-        targetRPM = BozoAuto.SHOOT_RPM;
+    /** Both flywheels follow the auto RPM for wherever the robot is. **/
+    public void spinUpFlywheels() {
+        flywheelsOn = true;
     }
 
-    /** Closes the transfer, stops the intake and flywheel. **/
+    /** Closes both transfers, stops both intakes and flywheels. **/
     public void shutOff() {
         robot.pollenLaunch.transfer.close();
+        robot.nectarLaunch.transfer.close();
         robot.pollenLaunch.intake.off();
-        targetRPM = 0;
+        robot.nectarLaunch.intake.off();
+        flywheelsOn = false;
     }
 
-    /** Re-runs the flywheel PIDF; must be called every loop. **/
-    public void updateFlywheel() {
-        robot.pollenLaunch.flywheel.update(targetRPM, robot.getExpansionHubVoltage());
+    /** Both intakes on. **/
+    public void intakeForward() {
+        robot.pollenLaunch.intake.forward();
+        robot.nectarLaunch.intake.forward();
     }
 
-    /** true once within {@link BozoAuto#FLYWHEEL_RPM_MARGIN} of a nonzero target **/
-    public boolean isFlywheelWithinMargin() {
-        return targetRPM > 0 && Math.abs(robot.pollenLaunch.flywheel.getRPM() - targetRPM) <= BozoAuto.FLYWHEEL_RPM_MARGIN;
+    /**
+     * Once per loop, after {@code follower.update()}: aims the turret, sets each flywheel (0 when off),
+     * advances both launch state machines and the flower shake. Must be called every loop or the PIDF never applies power.
+     */
+    public void update() {
+        Field.ScoringData scoringData = field.getScoringData(follower.localizer.state());
+        if (flywheelsOn) {
+            robot.updateAutoShoot(scoringData);
+        } else {
+            double voltage = robot.getExpansionHubVoltage();
+            robot.pollenLaunch.flywheel.update(0, voltage);
+            robot.nectarLaunch.flywheel.update(0, voltage);
+            robot.pollenLaunch.turret.updateAngle(scoringData.turretAngle());
+            robot.pollenLaunch.updateLaunch();
+            robot.nectarLaunch.updateLaunch();
+            robot.flower.update();
+        }
+    }
+
+    /** true when both flywheels are commanded above 0 and within {@link BozoAuto#FLYWHEEL_RPM_MARGIN} of their commanded RPM **/
+    public boolean areFlywheelsWithinMargin() {
+        return isWithinMargin(robot.pollenLaunch.flywheel) && isWithinMargin(robot.nectarLaunch.flywheel);
+    }
+
+    private static boolean isWithinMargin(Flywheel flywheel) {
+        double target = flywheel.getLastSetRPM();
+        return target > 0 && Math.abs(flywheel.getRPM() - target) <= BozoAuto.FLYWHEEL_RPM_MARGIN;
     }
 }

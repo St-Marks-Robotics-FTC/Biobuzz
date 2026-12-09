@@ -33,8 +33,7 @@ public abstract class BozoAuto extends AutoOpMode {
     public static boolean IS_DEBUGGING = false;
     public static double FLOWER_DISTANCE = 13.875; // how far from the edge of the field where the flower is should we refuel
     public static double TAG_THRESHOLD = 2; // amount of tags we need at least
-    public static double SHOOT_RPM = 3100; // target flywheel RPM while lined up to shoot
-    public static double FLYWHEEL_RPM_MARGIN = 75; // how close to shootRPM we must be before feeding balls
+    public static double FLYWHEEL_RPM_MARGIN = 75; // how close to the auto-computed RPM we must be before feeding balls
     public static long FLOWER_REFUEL_DURATION_MILLIS = 550; // how long to intake while driving through the refuel line
     public static long REFUEL_DURATION_MILLIS = 150; // how long to intake while driving through the refuel line
     public static double FLOWER_INTAKE_SPEED = 0.3; // 0-1 speed to intake flower (lower=slower)
@@ -100,7 +99,7 @@ public abstract class BozoAuto extends AutoOpMode {
                 branch("tags visible", s::hiveTagsVisible, case2B, case2A));
 
         return sequence("hive auto",
-                s.spinUpFlywheel(), // spin up while driving to the first shot
+                s.spinUpFlywheels(), // spin up while driving to the first shot
                 s.travelShoot("first shoot", p.startToShoot),
                 s.drive("to intermediate", p.shootToIntermediate),
                 s.refuel(p.intermediateToRefuel),

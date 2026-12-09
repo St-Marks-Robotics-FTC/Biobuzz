@@ -1,26 +1,26 @@
 ---
 name: ftc-auto-shooting-state-machine
-description: "Porting/adapting shooting sequences into BozoAuto.java (flywheel spin-up, margin gate, transfer/intake feed timing); not teleop aiming."
+description: "Changing how BozoAuto shoots (flywheel spin-up, margin gate, turret aim, launch feed timing) or adding hardware to the auto loop; not teleop aiming."
 ---
 
 ## Context
 
-Autonomous OpModes extend `TeamCode/.../auto/BozoAuto.java`, a Pedro Pathing state-machine `OpMode`. This robot is simpler than the upstream `St-Marks-Robotics-FTC/Decode` reference repo: only `Robot.flywheel` (`subsys/Flywheel.java`), `Robot.intake` (`subsys/Intake.java`), `Robot.transfer` (`subsys/Transfer.java`) — no turret, no vision artifact pattern, no `LaunchSetpoints`. Steal the Decode `BozoAuto.java` spin-up/margin-gate/feed-timer *idea*, not its literal states.
+Autos extend `auto/AutoOpMode.java` (lifecycle) via `auto/BozoAuto.java` (route). The robot has TWO launchers: `robot.pollenLaunch` (flywheel, intake, transfer, **turret**) and `robot.nectarLaunch` (flywheel, intake, transfer, fixed: aimed by robot heading). Each owns its own `startLaunch()/updateLaunch()/isLaunching()` state machine (intake stop -> transfer open -> feed timer), so auto does not time the feed itself.
 
-## Pattern
+## How auto drives it
 
-1. `robot.flywheel.setRPM(Tunables.shootRPM)` as soon as you start driving toward the shoot pose — spin up during travel, not after arriving.
-2. Add `Flywheel.isWithinMargin()`: `targetRPM > 0 && Math.abs(getRPM() - targetRPM) <= Tunables.flywheelRPMMargin`. Guard `targetRPM == 0` so idle never reports "within margin".
-3. At shoot pose (`!follower.isBusy()`), wait in a dedicated `SPIN_UP` state until `isWithinMargin()` — don't feed early.
-4. On margin: `robot.transfer.open()` + `robot.intake.forward()`, transition to `FEED`, gate on `stateTimer.get(TimeUnit.MILLISECONDS) >= Tunables.feedDurationMillis` (no ball-count sensor exists — timing is the only gate; don't invent one).
-5. After feed timeout: `robot.transfer.close()`, `robot.intake.off()`, `robot.flywheel.setRPM(0)`, increment `shotsCompleted`, branch to refuel leg or end pose via `TOTAL_SHOTS`.
-6. Refuel leg: drive to refuel pose, intake forward for `Tunables.refuelDurationMillis`, drive back, re-spin flywheel on the way.
-7. `Robot` has no aggregate `update()` — call `robot.flywheel.update()` explicitly every `loop()` (missing this silently means the PIDF never applies power).
+1. `AutoOpMode.loop()` order: `io.awaitNewCycle()`, `vision.update`, `follower.update()`, `ctx.update()`, `sequencer.update()`.
+2. `AutoContext.update()` computes `Field.ScoringData` from `follower.localizer.state()` and, while `flywheelsOn`, calls `robot.updateAutoShoot(scoringData)` (turret angle, both flywheels at their ideal RPM for the pose, both launch machines, flower shake). When off it commands 0 RPM but still aims the turret and advances launch/flower. There is no fixed shoot RPM tunable any more.
+3. `RobotSteps.spinUpFlywheels()` flips `flywheelsOn` (do it at the start so RPM converges while driving); `ShootStep` waits for `ctx.areFlywheelsWithinMargin()` (both flywheels: last commanded RPM > 0 and within `BozoAuto.FLYWHEEL_RPM_MARGIN`), then `startLaunch()` on both and finishes when neither `isLaunching()`.
+4. Pickup steps use `ctx.intakeForward()` (both intakes); `ctx.shutOff()` closes both transfers, stops both intakes, flywheelsOn=false.
+5. Nectar has no turret: shoot poses' HEADING must face the goal for it. Pollen shoots at any heading.
 
-## Tunables
+## Gotchas
 
-`Tunables.java`: `shootRPM`, `flywheelRPMMargin`, `feedDurationMillis`, `refuelDurationMillis` (all `public static`; class itself is `@Configurable`, no per-field annotation needed).
+- `Robot` has no aggregate loop except `updateAutoShoot`; anything that must run each loop goes through `AutoContext.update()`.
+- `stopLaunch()` leaves the intake FORWARD; follow with `shutOff()` when parking.
+- A shoot step has no timeout: a dead flywheel stalls the route until the 30 s cutoff.
 
 ## Verify
 
-`./gradlew :TeamCode:compileDebugJavaWithJavac -q` only confirms API/type correctness — no hardware here; flag on-robot timing/RPM tuning as untested.
+`JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew -q --offline :TeamCode:compileDebugJavaWithJavac`. No hardware here: flag on-robot RPM/turret/timing as untested.

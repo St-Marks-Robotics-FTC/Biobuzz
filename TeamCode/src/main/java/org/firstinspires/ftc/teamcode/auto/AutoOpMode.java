@@ -16,6 +16,7 @@ import org.firstinspires.ftc.teamcode.auto.core.Step;
 import org.firstinspires.ftc.teamcode.auto.core.Steps;
 import org.firstinspires.ftc.teamcode.auto.steps.AutoContext;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
+import org.firstinspires.ftc.teamcode.subsys.Field;
 import org.firstinspires.ftc.teamcode.subsys.Vision;
 
 import java.util.Collections;
@@ -61,7 +62,7 @@ public abstract class AutoOpMode extends OpMode {
         follower = Constants.create(io);
         follower.setPose(startPose());
         io.start(); // every device exists now; first cycle writes the init positions
-        ctx = new AutoContext(robot, follower, vision);
+        ctx = new AutoContext(robot, follower, vision, new Field(isBlueTeam()));
 
         Step route = buildRoute(ctx);
         sequencer = new Sequencer(Collections.singletonList(route));
@@ -92,8 +93,7 @@ public abstract class AutoOpMode extends OpMode {
         loopTimer.reset();
         vision.update(robot.pollenLaunch.turret.getLastAngle());
         follower.update();
-        ctx.updateFlywheel(); // re-run PIDF every loop so RPM actually converges on target
-        robot.pollenLaunch.updateLaunch(); // advances the shooting state machine and intake power-save
+        ctx.update(); // turret aim, flywheel PIDF, launch state machines, flower shake: every loop
         if (sequencer.update() == Sequencer.Status.FINISHED) requestOpModeStop();
         updateHandoff();
 
@@ -108,8 +108,8 @@ public abstract class AutoOpMode extends OpMode {
         }
         telemetryM.addData("loop time (millis)", loopTimer.get(TimeUnit.MILLISECONDS));
         telemetryM.addData("I/O cycle (ms)", io.lastCycleMillis());
-        telemetryM.addData("target RPM", ctx.targetRPM());
-        telemetryM.addData("RPM", robot.pollenLaunch.flywheel.getRPM());
+        telemetryM.addData("pollen RPM", robot.pollenLaunch.flywheel.getRPM());
+        telemetryM.addData("nectar RPM", robot.nectarLaunch.flywheel.getRPM());
         telemetryM.update(telemetry);
     }
 
@@ -117,7 +117,7 @@ public abstract class AutoOpMode extends OpMode {
     public void stop() {
         if (ctx != null) {
             ctx.shutOff();
-            ctx.updateFlywheel();
+            ctx.update(); // commands 0 to the flywheels so the flush below stops them
         }
         if (io != null) io.stop(); // stop the I/O thread, then flush the shut-off commands above
         updateHandoff();
@@ -134,12 +134,12 @@ public abstract class AutoOpMode extends OpMode {
             telemetryM.addLine("INIT COMPLETE: READY TO START");
             telemetryM.debug("Init time (millis): " + loopTimer.get(TimeUnit.SECONDS));
         } else {
-            if (ctx.targetRPM() > 0 && !ctx.isFlywheelWithinMargin()) telemetryM.debug("WARNING: FLYWHEEL OUT OF MARGIN");
+            if (ctx.flywheelsOn() && !ctx.areFlywheelsWithinMargin()) telemetryM.debug("WARNING: FLYWHEEL OUT OF MARGIN");
         }
         Pose pose = follower.pose(); // read once; each call may allocate
         telemetryM.debug("Step: " + sequencer.currentName());
-        telemetryM.addData("flywheel RPM", robot.pollenLaunch.flywheel.getRPM());
-        telemetryM.addData("flywheel target RPM", ctx.targetRPM());
+        telemetryM.addData("pollen RPM / target", robot.pollenLaunch.flywheel.getRPM() + " / " + robot.pollenLaunch.flywheel.getLastSetRPM());
+        telemetryM.addData("nectar RPM / target", robot.nectarLaunch.flywheel.getRPM() + " / " + robot.nectarLaunch.flywheel.getLastSetRPM());
         telemetryM.addData("x", pose.x());
         telemetryM.addData("y", pose.y());
         telemetryM.addData("Heading", pose.heading());
