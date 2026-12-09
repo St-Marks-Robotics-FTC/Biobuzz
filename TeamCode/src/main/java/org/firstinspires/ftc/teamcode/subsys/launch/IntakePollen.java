@@ -23,7 +23,7 @@ public class IntakePollen {
     public static long READ_CURRENT_MILLIS = 30;
     public static double HOLD_POWER = 0.0; // minimum power for balls to not fall out of intake
     public static long READ_MILLIS = 50;
-    public static double FULL_DELAY = 50;
+    public static double FULL_DELAY = 200;
     public static double SHOOTING_POWER = 1.0;
 
     /** end configurables **/
@@ -153,6 +153,7 @@ public class IntakePollen {
 
     public int ballCount() {
         int ballCount = 0;
+        if (sensor0.detection().objectDetected()) ballCount++;
         if (sensor1.detection().objectDetected()) ballCount++;
         if (sensor2.detection().objectDetected()) ballCount++;
         if (sensor3.detection().objectDetected()) ballCount++;
