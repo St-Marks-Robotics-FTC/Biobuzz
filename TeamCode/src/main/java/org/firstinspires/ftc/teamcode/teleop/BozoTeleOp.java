@@ -62,6 +62,7 @@ public abstract class BozoTeleOp extends OpMode {
 
         io = new IoThread(hardwareMap);
         robot = new Robot(io, isBlueTeam());
+        robot.light.orange();
         field = new Field(isBlueTeam());
         vision = new Vision(hardwareMap, isBlueTeam());
         follower = Constants.create(io); // drives through follower.manual(); turn-to-goal uses follower.hold()
@@ -73,6 +74,7 @@ public abstract class BozoTeleOp extends OpMode {
 
         telemetryM.addLine("init time: " + loopTimer.milliseconds() + "ms");
         telemetryM.update(telemetry);
+        robot.light.green();
     }
 
     @Override
@@ -93,7 +95,7 @@ public abstract class BozoTeleOp extends OpMode {
         handleShoot();
         handleFlywheel();
         handleFlower();
-        handleLight();
+        handleLight(robot.updateIntakeOP());
 
 
         if (gamepad1.backWasPressed()) { // reset field centric heading
@@ -195,7 +197,8 @@ public abstract class BozoTeleOp extends OpMode {
         if (setRPM < 0) setRPM = 0;
 
         if (flywheelOn) {
-            if (isManualRPM) {
+            if (isManualRPM) { // manual (fallback)
+                robot.updateAutoShoot(lastScoringData); // update turret pos
                 robot.pollenLaunch.flywheel.update(setRPM, robot.getExpansionHubVoltage());
                 robot.nectarLaunch.flywheel.update(setRPM, robot.getExpansionHubVoltage());
                 robot.pollenLaunch.updateLaunch();
@@ -242,7 +245,7 @@ public abstract class BozoTeleOp extends OpMode {
             endHold();
         }
 
-        boolean canScore = lastScoringData.canScoreNectar();
+        boolean canScore = lastScoringData.canScore();
 
         if (!lastCanScore && canScore) { // start rumbling
             rumble = true;
@@ -262,13 +265,10 @@ public abstract class BozoTeleOp extends OpMode {
         lastCanScore = canScore;
     }
 
-    private void handleLight() {
-        // TODO: check if turret is within range to shoot as well
-        if (lastScoringData.canScoreNectar()) {
-            robot.light.green();
-        } else {
-            robot.light.red();
-        }
+    private void handleLight(int ballCount) {
+        if (ballCount == 4) robot.light.blue();
+        else if (robot.pollenLaunch.turret.canReach() && lastScoringData.canScore()) robot.light.green();
+        else robot.light.red();
     }
 
     private void updateLastScoringData() {
