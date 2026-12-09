@@ -268,6 +268,13 @@ public abstract class BozoTeleOp extends OpMode {
     private void handleLight(int ballCount) {
         if (ballCount >= 4) robot.light.blue(); // we're full
         else if (robot.pollenLaunch.turret.canReach() && lastScoringData.canScore()) robot.light.green();
+        else if (lastScoringData.canScore()) {
+            if (robot.pollenLaunch.turret.canReach()) robot.light.green();
+            else robot.light.orange(); // within range but turret can't reach
+        }
+        else if (robot.pollenLaunch.isLaunching() || robot.nectarLaunch.isLaunching()) robot.light.white();
+        else if (robot.pollenLaunch.intake.isReverse() || robot.nectarLaunch.intake.isReverse()) robot.light.yellow();
+        else if (isManualRPM) robot.light.violet();
         else robot.light.red();
     }
 
