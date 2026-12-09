@@ -9,9 +9,9 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 @Autonomous(name = "RedAuto", group = "Red", preselectTeleOp = "RedTeleOp")
 public class RedAuto extends BozoAuto {
     // ---------------------------------------------------------------- SHARED (before the hive is judged)
-    public static Pose startPose = new Pose(60, 6.754, Math.toRadians(270));
+    public static Pose startPose = new Pose(60, 6.754, Math.toRadians(180));
     public static Pose shootPose = new Pose(60, 10, Math.toRadians(90));
-    public static Pose intermediatePose = new Pose(22, 6.754, Math.toRadians(210));
+    public static Pose intermediatePose = new Pose(22, 6.754, Math.toRadians(180));
     public static Pose refuelPose = new Pose(10, 6.754, Math.toRadians(180));
 
     // ---------------------------------------------------------------- SCORING SIDE (shootPose mirrored over y = 72)

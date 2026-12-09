@@ -64,11 +64,9 @@ public final class RobotSteps {
     /** Arm down + intake, approach, creep in, shake and wait, back out, arm up. {@code approach} ends at the site's intermediate pose. **/
     public Step collectFlower(FlowerSite site, Path approach) {
         return sequence("collect " + site.name,
-                instant("intake on, flower down", () -> {
-                    ctx.intakeForward();
-                    robot.flower.goDown();
-                }),
+                instant("intake on", ctx::intakeForward),
                 drive("to intermediate", approach),
+                instant("flower down", robot.flower::goDown),
                 creep("creep in", site.creepIn),
                 instant("shake", robot.flower::startShake),
                 waitMillis(ctx.clockMillis, () -> BozoAuto.FLOWER_REFUEL_DURATION_MILLIS),
