@@ -14,7 +14,7 @@ public class Turret {
 
     // servo amounts
     public static double SERVO_MAX_LEFT = 0.863;
-    public static double SERVO_OFFSET = 0.03; // servo position where the turret is centered
+    public static double SERVO_OFFSET = 0.00; // servo position where the turret is centered
     public static double SERVO_MAX_RIGHT  = 0.209;
     public static double MAX_RANGE_DEGREES = 375;
 
