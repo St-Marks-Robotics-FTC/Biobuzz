@@ -45,7 +45,7 @@ public final class IoThread implements IoRegistry {
 
     private static final String TAG = "IoThread";
     private static final long MIN_CYCLE_NANOS = 1_000_000; // idle cycles (nothing to read or write) sleep the rest of 1 ms instead of spinning a core
-    private static final long JOIN_TIMEOUT_MILLIS = 1000;
+    private static final long JOIN_TIMEOUT_MILLIS = 300; // well under the SDK's ~1 s limit for stop(), which also has to flush
     private static final long STATUS_PERIOD_NANOS = 250_000_000; // rebuild the telemetry status at most 4x per second
 
     private enum Lifecycle { NEW, RUNNING, STOPPED }
@@ -163,8 +163,11 @@ public final class IoThread implements IoRegistry {
 
     /**
      * Stops the I/O thread, then writes every still-pending command from the calling thread so commands made in
-     * the OpMode's stop() reach the hardware. Idempotent. Skips the flush if the I/O thread crashed.
-     * @throws IllegalStateException if the I/O thread does not exit within one second
+     * the OpMode's stop() reach the hardware. Idempotent. Skips the flush if the I/O thread crashed. Runs with the
+     * caller's interrupt flag cleared (the SDK interrupts a stopping OpMode; a set flag would abort the join and
+     * every blocking hub call in the flush) and restores it on return. If the I/O thread is stuck in a hardware
+     * call it is abandoned after {@link #JOIN_TIMEOUT_MILLIS} ms with an error log, and the flush still runs, so a
+     * hung bus cannot make stop() overrun the SDK's stop watchdog or skip the shut-off commands.
      */
     public synchronized void stop() {
         if (lifecycle == Lifecycle.NEW) {
@@ -172,21 +175,29 @@ public final class IoThread implements IoRegistry {
             return;
         }
         if (lifecycle == Lifecycle.STOPPED) return;
-        halt();
-        opModeManager.unregisterListener(stopSafetyNet);
-        if (failure == null) scheduler.runAll();
+        boolean wasInterrupted = Thread.interrupted();
+        try {
+            halt();
+            opModeManager.unregisterListener(stopSafetyNet);
+            if (failure == null) scheduler.runAll();
+        } finally {
+            if (wasInterrupted) Thread.currentThread().interrupt();
+        }
     }
 
-    /** stops the I/O thread without writing anything else; safe to call twice */
+    /** stops the I/O thread without writing anything else; safe to call twice. Logs, never throws, if the thread will not exit. */
     private synchronized void halt() {
         if (lifecycle != Lifecycle.RUNNING) return;
         haltRequested = true;
+        boolean wasInterrupted = Thread.interrupted();
         try {
             thread.join(JOIN_TIMEOUT_MILLIS);
         } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
+            wasInterrupted = true;
+        } finally {
+            if (wasInterrupted) Thread.currentThread().interrupt();
         }
-        if (thread.isAlive()) throw new IllegalStateException("I/O thread did not stop within " + JOIN_TIMEOUT_MILLIS + " ms");
+        if (thread.isAlive()) RobotLog.ee(TAG, "I/O thread did not stop within " + JOIN_TIMEOUT_MILLIS + " ms: stuck in a hardware call; abandoning it");
         lifecycle = Lifecycle.STOPPED;
     }
 
