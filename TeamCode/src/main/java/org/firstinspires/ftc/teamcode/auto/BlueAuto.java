@@ -38,7 +38,6 @@ public class BlueAuto extends BozoAuto {
     public static Pose shootToScoringFlowerControlPose2 = new Pose(132, 64, Math.toRadians(180));
 
     // ---------------------------------------------------------------- PARK
-    public static Pose parkControlPoseFromShoot = new Pose(132, 132, Math.toRadians(180));
     public static Pose parkControlPoseFromTippedShoot = new Pose(120, 24, Math.toRadians(180));
     public static Pose parkControlPoseFromScoringFlower = new Pose(96, 42, Math.toRadians(180)); // must differ from scoringFlowerIntermediatePose: coincident points give a zero tangent ("cannot normalize 0 vector")
     public static Pose parkPose = new Pose(132, 42, Math.toRadians(180));
@@ -66,7 +65,6 @@ public class BlueAuto extends BozoAuto {
                 audienceCheckpointToTippedShootControlPose2,
                 shootToScoringFlowerControlPose1,
                 shootToScoringFlowerControlPose2,
-                parkControlPoseFromShoot,
                 parkControlPoseFromTippedShoot,
                 parkControlPoseFromScoringFlower,
                 parkPose

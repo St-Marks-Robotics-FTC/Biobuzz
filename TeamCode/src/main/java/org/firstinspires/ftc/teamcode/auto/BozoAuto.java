@@ -26,9 +26,8 @@ import java.util.concurrent.TimeUnit;
  *
  * There are only two physical flowers: the scoring flower (scoring side) and the audience flower (audience side).
  *
- * hive TIPPED  -> CASE1: tippedShoot, scoring flower, tippedShoot, audience flower, checkpoint (every "shoot" fires the flywheel)
- *     made all 8      -> CASE1A: original shoot pose, shoot, park
- *     missed some     -> CASE1B: tippedShoot, shoot, park
+ * hive TIPPED  -> CASE1: tippedShoot, scoring flower, tippedShoot, audience flower, tippedShoot, park (every "shoot" fires the flywheel;
+ *                the audience flower's intermediate pose goes straight to the scoring-side shoot pose, no checkpoint)
  *
  * hive NOT tipped -> CASE2: shoot again, audience flower, checkpoint
  *     tipped now      -> CASE2A: tippedShoot, shoot, scoring flower, tippedShoot, shoot, park
@@ -87,24 +86,15 @@ public abstract class BozoAuto extends OpMode {
         CASE1_SPEED_UP_SHOOT_3,
         CASE1_FEED_SHOOT_3,
 
-        // audience flower: curve to the intermediate pose, otherwise the same shape as the scoring flower; then on to the checkpoint
+        // audience flower: curve to the intermediate pose, otherwise the same shape as the scoring flower; then straight back to the tipped shoot pose
         CASE1_TRAVEL_TO_AUDIENCE_FLOWER_INTERMEDIATE,      // full-speed curve (1 control point) from the tipped shoot pose
         CASE1_TRAVEL_TO_AUDIENCE_FLOWER,                   // reduced-speed line into the audience flower
         CASE1_COLLECT_AUDIENCE_FLOWER,
         CASE1_TRAVEL_FROM_AUDIENCE_FLOWER_TO_INTERMEDIATE, // backing out of the audience flower
-        CASE1_TRAVEL_FROM_INTERMEDIATE_TO_CHECKPOINT,      // line to a spot where the Limelight can judge the hive; decides 1A vs 1B
-
-        // ---- CASE1A: we made all 8 and the hive flipped a second time -> shoot from the ORIGINAL shoot pose and park
-        CASE1A_TRAVEL_TO_SHOOT_4,  // line from the checkpoint to the original shoot pose
-        CASE1A_SPEED_UP_SHOOT_4,
-        CASE1A_FEED_SHOOT_4,
-        CASE1A_TRAVEL_TO_PARK,     // everything off; curve (1 control point) to the park pose
-
-        // ---- CASE1B: we did not make all 8 -> go back to the SCORING side and shoot again
-        CASE1B_TRAVEL_TO_SHOOT_4,  // curve (1 control point) from the checkpoint to the tipped shoot pose
-        CASE1B_SPEED_UP_SHOOT_4,
-        CASE1B_FEED_SHOOT_4,
-        CASE1B_TRAVEL_TO_PARK,     // everything off; curve (1 control point) from the tipped shoot pose to the park pose
+        CASE1_TRAVEL_TO_SHOOT_4,   // curve (1 control point) from the audience flower's intermediate pose to the tipped shoot pose
+        CASE1_SPEED_UP_SHOOT_4,
+        CASE1_FEED_SHOOT_4,
+        CASE1_TRAVEL_TO_PARK,      // everything off; curve (1 control point) from the tipped shoot pose to the park pose
 
         // ================================================================ CASE2: HIVE DID NOT TIP FIRST TRY
         // we are still at the original shoot pose, so there is no travel before the second shot
@@ -161,18 +151,17 @@ public abstract class BozoAuto extends OpMode {
     private Path tippedShootToScoringFlowerIntermediatePath, scoringFlowerIntermediateToScoringFlowerPath,
             scoringFlowerToScoringFlowerIntermediatePath, scoringFlowerIntermediateToTippedShootPath;
     private Path tippedShootToAudienceFlowerIntermediatePath, audienceFlowerIntermediateToAudienceFlowerPath,
-            audienceFlowerToAudienceFlowerIntermediatePath, audienceFlowerIntermediateToAudienceCheckpointPath;
-    // CASE1A: made all 8 -> original shoot pose (audienceCheckpointToShootPath, shared with CASE2B) -> park
-    private Path shootToParkPath;
-    // CASE1B: missed some -> tippedShoot (audienceCheckpointToTippedShootPath, shared with CASE2A) -> park (park path also used by CASE2A)
+            audienceFlowerToAudienceFlowerIntermediatePath, audienceFlowerIntermediateToTippedShootPath,
+            audienceFlowerIntermediateToAudienceCheckpointPath; // checkpoint path is CASE2 only
+    // park from the tipped shoot pose (used by CASE1 and CASE2A)
     private Path tippedShootToParkPath;
 
     // ---- CASE2: hive not tipped. Shoot again from where we are, audience flower round trip, then to the checkpoint
     private Path shootToAudienceFlowerIntermediatePath;
     // (the audience flower creep in/out paths and the line to the checkpoint are CASE1's audienceFlowerIntermediateTo... paths)
-    // CASE2A / CASE1B: tipped -> tippedShoot via a cubic curve -> scoring flower round trip (CASE1's scoring flower paths) -> tippedShoot -> park
+    // CASE2A: tipped -> tippedShoot via a cubic curve -> scoring flower round trip (CASE1's scoring flower paths) -> tippedShoot -> park
     private Path audienceCheckpointToTippedShootPath;
-    // CASE2B / CASE1A: not tipped -> original shoot pose -> scoring flower round trip -> park
+    // CASE2B: not tipped -> original shoot pose -> scoring flower round trip -> park
     private Path audienceCheckpointToShootPath, shootToScoringFlowerIntermediatePath, scoringFlowerIntermediateToParkPath;
 
     private static final double REFUEL_ROTATE_START = 0.7;
@@ -243,11 +232,10 @@ public abstract class BozoAuto extends OpMode {
                         Constants.foresightConfig.maxPathSpeed.at(Tunables.flowerIntakeSpeed)
                 );;
         audienceFlowerIntermediateToAudienceCheckpointPath = plainLine(config.audienceFlowerIntermediatePose, config.audienceCheckpointPose);
-        // CASE1A: audienceCheckpoint -> ORIGINAL shoot pose (plain line, shared with CASE2B) -> park (curve, 1 control point)
-        shootToParkPath = crossFieldHeading(
-                curve(shootPose, config.parkControlPoseFromShoot, config.parkPose),
-                shootPose, config.parkPose);
-        // CASE1B: audienceCheckpoint -> tippedShoot (cubic curve, 2 control points, shared with CASE2A) -> park (curve, 1 control point)
+        audienceFlowerIntermediateToTippedShootPath = crossFieldHeading(
+                curve(config.audienceFlowerIntermediatePose, config.tippedShootToAudienceFlowerControlPose, config.tippedShootPose),
+                config.audienceFlowerIntermediatePose, config.tippedShootPose);
+        // park from tippedShoot (curve, 1 control point; shared with CASE2A)
         tippedShootToParkPath = curve(config.tippedShootPose, config.parkControlPoseFromTippedShoot, config.parkPose)
                 .tangent();
                 //.linear(config.tippedShootPose, config.parkPose);
@@ -255,11 +243,11 @@ public abstract class BozoAuto extends OpMode {
         // ---------------------------------------------------------------- CASE2: hive not tipped
         // audience flower: full-speed line out, creep in and back out (CASE1's audience flower paths), line to the checkpoint
         shootToAudienceFlowerIntermediatePath = plainLine(shootPose, config.audienceFlowerIntermediatePose);
-        // CASE2A: audienceCheckpoint -> tippedShoot (cubic curve, 2 control points, shared with CASE1B); the scoring flower round trip and the park reuse CASE1's paths
+        // CASE2A: audienceCheckpoint -> tippedShoot (cubic curve, 2 control points); the scoring flower round trip and the park reuse CASE1's paths
         audienceCheckpointToTippedShootPath = crossFieldHeading(
                 curve(config.audienceCheckpointPose, config.audienceCheckpointToTippedShootControlPose1, config.audienceCheckpointToTippedShootControlPose2, config.tippedShootPose),
                 config.audienceCheckpointPose, config.tippedShootPose);
-        // CASE2B: audienceCheckpoint -> ORIGINAL shoot pose (shared with CASE1A) -> scoring flower (cubic curve, 2 control points) -> park (curve, 1 control point)
+        // CASE2B: audienceCheckpoint -> ORIGINAL shoot pose -> scoring flower (cubic curve, 2 control points) -> park (curve, 1 control point)
         audienceCheckpointToShootPath = plainLine(config.audienceCheckpointPose, shootPose);
         shootToScoringFlowerIntermediatePath = crossFieldHeading(
                 curve(shootPose, config.shootToScoringFlowerControlPose1, config.shootToScoringFlowerControlPose2, config.scoringFlowerIntermediatePose),
@@ -402,57 +390,22 @@ public abstract class BozoAuto extends OpMode {
             case CASE1_TRAVEL_FROM_AUDIENCE_FLOWER_TO_INTERMEDIATE:
                 if (!follower.isBusy()) {
                     robot.flower.goUp();
-                    driveThen(audienceFlowerIntermediateToAudienceCheckpointPath, State.CASE1_TRAVEL_FROM_INTERMEDIATE_TO_CHECKPOINT);
+                    driveThen(audienceFlowerIntermediateToTippedShootPath, State.CASE1_TRAVEL_TO_SHOOT_4);
                 }
                 break;
-            case CASE1_TRAVEL_FROM_INTERMEDIATE_TO_CHECKPOINT:
-                if (!follower.isBusy()) {
-                    /*
-                    if (isBlueTeam()) {
-                        if (vision.getLastHiveState() == Vision.HiveState.SCORING_UP) driveThen(audienceCheckpointToShootPath, State.CASE1A_TRAVEL_TO_SHOOT_4);
-                        else driveThen(audienceCheckpointToTippedShootPath, State.CASE1B_TRAVEL_TO_SHOOT_4);
-                    } else {
-                        if (vision.getLastHiveState() == Vision.HiveState.AUDIENCE_UP) driveThen(audienceCheckpointToShootPath, State.CASE1A_TRAVEL_TO_SHOOT_4);
-                        else driveThen(audienceCheckpointToTippedShootPath, State.CASE1B_TRAVEL_TO_SHOOT_4);
-                    }
-                    */
-
-                    if (Vision.limelight.getLatestResult().getBotposeTagCount() > Tunables.tagThreshold) driveThen(audienceCheckpointToShootPath, State.CASE1A_TRAVEL_TO_SHOOT_4);
-                    else driveThen(audienceCheckpointToTippedShootPath, State.CASE1B_TRAVEL_TO_SHOOT_4);
-                }
+            case CASE1_TRAVEL_TO_SHOOT_4:
+                if (!follower.isBusy()) setState(State.CASE1_SPEED_UP_SHOOT_4);
                 break;
-
-            // ---- CASE1A: made all 8 -> original shoot pose, shoot, park
-            case CASE1A_TRAVEL_TO_SHOOT_4:
-                if (!follower.isBusy()) setState(State.CASE1A_SPEED_UP_SHOOT_4);
+            case CASE1_SPEED_UP_SHOOT_4:
+                launchWhenAtSpeed(State.CASE1_FEED_SHOOT_4);
                 break;
-            case CASE1A_SPEED_UP_SHOOT_4:
-                launchWhenAtSpeed(State.CASE1A_FEED_SHOOT_4);
-                break;
-            case CASE1A_FEED_SHOOT_4:
-                if (!robot.isLaunching()) {
-                    shutOff(); // last shot; everything off for park
-                    driveThen(shootToParkPath, State.CASE1A_TRAVEL_TO_PARK);
-                }
-                break;
-            case CASE1A_TRAVEL_TO_PARK:
-                if (!follower.isBusy()) setState(State.DONE);
-                break;
-
-            // ---- CASE1B: missed some -> back to the scoring side, shoot, park
-            case CASE1B_TRAVEL_TO_SHOOT_4:
-                if (!follower.isBusy()) setState(State.CASE1B_SPEED_UP_SHOOT_4);
-                break;
-            case CASE1B_SPEED_UP_SHOOT_4:
-                launchWhenAtSpeed(State.CASE1B_FEED_SHOOT_4);
-                break;
-            case CASE1B_FEED_SHOOT_4:
+            case CASE1_FEED_SHOOT_4:
                 if (!robot.isLaunching()) {
                     shutOff();
-                    driveThen(tippedShootToParkPath, State.CASE1B_TRAVEL_TO_PARK);
+                    driveThen(tippedShootToParkPath, State.CASE1_TRAVEL_TO_PARK);
                 }
                 break;
-            case CASE1B_TRAVEL_TO_PARK:
+            case CASE1_TRAVEL_TO_PARK:
                 if (!follower.isBusy()) setState(State.DONE);
                 break;
 
