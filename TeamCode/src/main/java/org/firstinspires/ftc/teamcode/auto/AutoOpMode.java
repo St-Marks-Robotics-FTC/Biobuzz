@@ -62,6 +62,8 @@ public abstract class AutoOpMode extends OpMode {
         follower = Constants.create(io);
         follower.setPose(startPose());
         io.start(); // every device exists now; first cycle writes the init positions
+
+        robot.pollenLaunch.turret.updateAngle(Math.toRadians(-90));
         ctx = new AutoContext(robot, follower, vision, new Field(isBlueTeam()));
 
         Step route = buildRoute(ctx);

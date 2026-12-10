@@ -13,8 +13,8 @@ public class Flower {
 
     public static double PRIORITY_MULTIPLIER = 1.0;
     public static int    SHAKE_MILLIS = 80; // flower shake: time between flips, in ms (real period is rounded up to the loop length)
-    public static double POS_DOWN = 1.0;
-    public static double POS_UP = 0.569;
+    public static double POS_DOWN = 0.934;
+    public static double POS_UP = 0.507;
     public static double SHAKE_AMOUNT = 0.08; // flower shake: servo position amplitude (NOT a time) around flowerDown
 
     /** end configurables **/

@@ -34,6 +34,7 @@ public abstract class BozoAuto extends AutoOpMode {
     public static double FLOWER_DISTANCE = 13.875; // how far from the edge of the field where the flower is should we refuel
     public static double TAG_THRESHOLD = 2; // amount of tags we need at least
     public static double FLYWHEEL_RPM_MARGIN = 75; // how close to the auto-computed RPM we must be before feeding balls
+    public static double FLOWER_DOWN_WAIT_MILLIS = 50;
     public static long FLOWER_REFUEL_DURATION_MILLIS = 550; // how long to intake while driving through the refuel line
     public static long REFUEL_DURATION_MILLIS = 150; // how long to intake while driving through the refuel line
     public static double FLOWER_INTAKE_SPEED = 0.3; // 0-1 speed to intake flower (lower=slower)

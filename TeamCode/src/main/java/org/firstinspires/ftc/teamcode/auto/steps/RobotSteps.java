@@ -67,6 +67,7 @@ public final class RobotSteps {
                 instant("intake on", ctx::intakeForward),
                 drive("to intermediate", approach),
                 instant("flower down", robot.flower::goDown),
+                waitMillis(ctx.clockMillis, () -> BozoAuto.FLOWER_DOWN_WAIT_MILLIS),
                 creep("creep in", site.creepIn),
                 instant("shake", robot.flower::startShake),
                 waitMillis(ctx.clockMillis, () -> BozoAuto.FLOWER_REFUEL_DURATION_MILLIS),
