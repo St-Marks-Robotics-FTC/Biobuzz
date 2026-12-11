@@ -300,7 +300,7 @@ public abstract class BozoTeleOp extends OpMode {
                 robot.light.yellow();
                 break;
             case 3:
-                robot.light.orange();
+                robot.light.blue();
                 break;
             case 4:
                 robot.light.green();
@@ -313,7 +313,7 @@ public abstract class BozoTeleOp extends OpMode {
         telemetryM.addData("ball count", ballCount);
 
         if (robot.pollenLaunch.isLaunching() || robot.nectarLaunch.isLaunching()) robot.light.white();
-        else if (robot.pollenLaunch.intake.isReverse() || robot.nectarLaunch.intake.isReverse()) robot.light.blue();
+        else if (robot.pollenLaunch.intake.isReverse() || robot.nectarLaunch.intake.isReverse()) robot.light.orange();
         else if (isManualRPM) robot.light.violet();
     }
 
