@@ -273,19 +273,50 @@ public abstract class BozoTeleOp extends OpMode {
 
         lastCanScore = canScore;
     }
-
+    /*
     private void handleLight(int ballCount) {
         if (ballCount >= 4) robot.light.blue(); // we're full
         else if (robot.pollenLaunch.turret.canReach() && lastScoringData.canScore()) robot.light.green();
         else if (lastScoringData.canScore()) {
             if (robot.pollenLaunch.turret.canReach()) robot.light.green();
-            else robot.light.orange(); // within range but turret can't reach
+            //else robot.light.orange(); // within range but turret can't reach
         }
         else if (robot.pollenLaunch.isLaunching() || robot.nectarLaunch.isLaunching()) robot.light.white();
         else if (robot.pollenLaunch.intake.isReverse() || robot.nectarLaunch.intake.isReverse()) robot.light.yellow();
         else if (isManualRPM) robot.light.violet();
         else robot.light.red();
     }
+    */
+
+    private void handleLight(int ballCount) {
+        switch (ballCount) {
+            case 0:
+                robot.light.red();
+                break;
+            case 1:
+                robot.light.red();
+                break;
+            case 2:
+                robot.light.yellow();
+                break;
+            case 3:
+                robot.light.orange();
+                break;
+            case 4:
+                robot.light.green();
+                break;
+            default:
+                robot.light.red();
+                break;
+        }
+
+        telemetryM.addData("ball count", ballCount);
+
+        if (robot.pollenLaunch.isLaunching() || robot.nectarLaunch.isLaunching()) robot.light.white();
+        else if (robot.pollenLaunch.intake.isReverse() || robot.nectarLaunch.intake.isReverse()) robot.light.blue();
+        else if (isManualRPM) robot.light.violet();
+    }
+
 
     private void updateLastScoringData() {
         lastScoringData = field.getScoringData(follower.localizer.state());

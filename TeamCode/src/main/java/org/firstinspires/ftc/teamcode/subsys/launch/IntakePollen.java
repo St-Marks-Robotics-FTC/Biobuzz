@@ -19,7 +19,7 @@ public class IntakePollen {
 
     public static double PRIORITY_MULTIPLIER = 1;
     public static boolean USE_POWER_SAVE = true;
-    public static double FULL_AMPS = 6; // if we are drawing more amps than this, we have the fourth ball
+    public static double FULL_AMPS = 5; // if we are drawing more amps than this, we have the fourth ball
     public static long READ_CURRENT_MILLIS = 30;
     public static double HOLD_POWER = 0.0; // minimum power for balls to not fall out of intake
     public static long READ_MILLIS = 50;
@@ -142,15 +142,13 @@ public class IntakePollen {
 
     public int ballCount() {
         int ballCount = 0;
-        //if (sensor0.detection().objectDetected()) ballCount++;
-        if (sensor1.detection().objectDetected()) ballCount++;
+        if (sensor1.detection().objectDetected() || sensor0.detection().objectDetected()) ballCount++;
         if (sensor2.detection().objectDetected()) ballCount++;
         if (sensor3.detection().objectDetected()) ballCount++;
 
-        if (ballCount >= 3 && getCurrent() >= FULL_AMPS) {
+
+        if (ballCount >= 3 && (getCurrent() >= FULL_AMPS || isOff())) {
             ballCount = 4;
-        } else {
-            ballCount = 3;
         }
 
         if (ballCount < 4) {
