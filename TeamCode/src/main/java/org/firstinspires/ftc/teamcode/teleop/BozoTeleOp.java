@@ -29,11 +29,11 @@ public abstract class BozoTeleOp extends OpMode {
     private Follower follower;
     private Timer loopTimer; // measures our control loop time
     private TelemetryManager telemetryM;
-    private boolean isRobotCentric = true; // start in robot-centric mode
     private double setRPM = Tunables.manualStartingRPM;
     private boolean flywheelOn = true;
     private boolean isHolding = false;
     private boolean isManualRPM = false;
+    private boolean isRobotCentric = true; // start in robot-centric mode
     private boolean rumble = false;
     private Timer rumbleTimer;
     private Pose lastTurnPose = new Pose(0, 0, 0); // don't be null cause i don't like crashes
