@@ -16,7 +16,8 @@ public class Flywheel {
     /** configurables **/
     public static double PRIORITY_MULTIPLIER = 1; // PIDF makes small power changes, so boost them to keep up with bigger changes
 
-    public static double FLYWHEEL_kP = 0.01; // tuned: 12-8-2026
+    public static double POLLEN_FLYWHEEL_kP = 0.01; // tuned: 12-8-2026
+    public static double NECTAR_FLYWHEEL_kP = 0.0025; // tuned: 12-11-2026
     public static double FLYWHEEL_kS = 0.0310886;
     public static double FLYWHEEL_kV = 0.000193816;
 
@@ -32,8 +33,10 @@ public class Flywheel {
     /** stuff that changes **/
     private final Prescience prescience;
     private double lastSetRPM = 0;
+    private boolean isPollen;
 
     public Flywheel(IoThread io, boolean isPollen) {
+        this.isPollen = isPollen;
         String ballType = isPollen ? "pollen" : "nectar";
         launchMotor = new MotorDevice(io, ballType + "FlywheelMotor", new MotorDevice.Config()
                 .direction(isPollen ? DcMotorSimple.Direction.REVERSE : DcMotorSimple.Direction.FORWARD)
@@ -41,7 +44,7 @@ public class Flywheel {
                 .readEncoder()
                 .writePolicy(new WritePolicy(PRIORITY_MULTIPLIER, 100)));
 
-        prescience = new Prescience(FLYWHEEL_kP, FLYWHEEL_kS, FLYWHEEL_kV);
+        prescience = new Prescience(isPollen ? POLLEN_FLYWHEEL_kP : NECTAR_FLYWHEEL_kP, FLYWHEEL_kS, FLYWHEEL_kV);
     }
 
     /** read current draw (tuning only: each read costs the I/O thread a Lynx command) **/
@@ -51,7 +54,7 @@ public class Flywheel {
 
     public void update(double RPM, double voltage) {
         lastSetRPM = RPM;
-        prescience.updateTerms(FLYWHEEL_kP, FLYWHEEL_kS, FLYWHEEL_kV);
+        prescience.updateTerms(isPollen ? POLLEN_FLYWHEEL_kP : NECTAR_FLYWHEEL_kP, FLYWHEEL_kS, FLYWHEEL_kV);
         MotorDevice.EncoderReading reading = launchMotor.encoder();
         double currentRPM = TPSToRPM(Math.abs(reading.velocityTps()));
         double newPower;

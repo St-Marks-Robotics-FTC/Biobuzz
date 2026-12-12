@@ -18,11 +18,11 @@ public class IntakeNectar {
     /** configurables **/
 
     public static double PRIORITY_MULTIPLIER = 1;
-    public static boolean USE_POWER_SAVE = true;
+    public static boolean USE_POWER_SAVE = false;
     public static int POWER_SAVE_CHECK_INTERVAL = 30; // how often to update intake power/velocity check in millis
     public static double HOLD_POWER = 0.0; // minimum power for balls to not fall out of intake
     public static long READ_MILLIS = 50;
-    public static long FULL_DELAY = 100;
+    public static long FULL_DELAY = 800;
     public static long EJECT_HOLD_MILLIS = 400; // keep reversing this long after the wrong-team color is last seen
     public static double SHOOTING_POWER = 0.8;
 
@@ -152,7 +152,7 @@ public class IntakeNectar {
     public void forwardShooting() {
         if (state != State.FORWARD_SHOOTING) {
             motor.setPower(SHOOTING_POWER);
-            state = State.FORWARD;
+            state = State.FORWARD_SHOOTING;
         }
     }
 
@@ -222,6 +222,13 @@ public class IntakeNectar {
         if (sensor0.detection().objectDetected()) ballCount++;
         if (sensor1.detection().objectDetected()) ballCount++;
         if (sensor2.detection().objectDetected()) ballCount++;
+
+
+        if (ballCount < 3) {
+            fullTimer.reset();
+        } else if (fullTimer.milliseconds() <= FULL_DELAY) {
+            ballCount = 2;
+        }
 
         return ballCount;
     }

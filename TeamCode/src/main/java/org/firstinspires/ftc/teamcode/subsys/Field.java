@@ -14,8 +14,10 @@ public class Field {
     /** configurables **/
 
     // auto RPM
-    public static double AUTO_RPM_ADDITION = 0; // add this many RPMs to auto RPM output
-    public static double AUTO_RPM_MULTIPLIER = 1; // multiply auto RPM output by this
+    public static double POLLEN_RPM_ADDITION = 50; // add this many RPMs to auto RPM output
+    public static double POLLEN_RPM_MULTIPLIER = 1; // multiply auto RPM output by this
+    public static double NECTAR_RPM_ADDITION = 100; // add this many RPMs to auto RPM output
+    public static double NECTAR_RPM_MULTIPLIER = 1; // multiply auto RPM output by this
 
     public static double CENTER_THRESHOLD = 20;
 
@@ -79,15 +81,17 @@ public class Field {
         double goalX = aimPost.x();
         double goalY = aimPost.y();
 
+        double robotDY = goalY - nectarShooterPose.y();
+        double robotDX = goalX - nectarShooterPose.x();
+
         double pollenDY = goalY - pollenShooterPose.y();
         double pollenDX = goalX - pollenShooterPose.x();
-        double nectarDY = goalY - nectarShooterPose.y();
-        double nectarDX = goalX - nectarShooterPose.x();
 
-        double nectarAngle = Math.atan2(nectarDY, nectarDX);
-        double pollenAngle = Math.atan2(pollenDY, pollenDX);
+        double nectarAngle = AngleUnit.normalizeRadians(Math.atan2(robotDY, robotDX));
+        double pollenAngle = AngleUnit.normalizeRadians(Math.atan2(pollenDY, pollenDX));
 
-        double dToGoal = robotPose.distance(aimPost);
+        double pollenDGoal = pollenShooterPose.distance(aimPost);
+        double nectarDGoal = nectarShooterPose.distance(aimPost);
 
         // robot must be on its shooting side of the goal (in front of it, not behind the backboard)
         double centerDistInFront = behindY * (target.getCenterPose().y() - robotY);
@@ -100,7 +104,7 @@ public class Field {
 
         double turretAngle = AngleUnit.normalizeRadians(pollenAngle - robotPose.heading()); // account for robot heading
 
-        return new ScoringData(canScore, dToGoal, nectarAngle, turretAngle, pollenIdealRPM, nectarIdealRPM);
+        return new ScoringData(canScore, pollenDGoal, nectarDGoal, nectarAngle, turretAngle, pollenIdealRPM, nectarIdealRPM);
     }
 
     private Pose getPollenShooterPose(Pose robotPose) {
@@ -136,12 +140,12 @@ public class Field {
         }
     }
 
-    public double getPollenRPM(Pose robotPose, Pose goalPose) {
+    public double getPollenRPM(Pose shooterPose, Pose goalPose) {
         // from Desmos: https://www.desmos.com/calculator/gy5epbwyah
         // 11-18-2026
 
-        double d = robotPose.distance(goalPose);
-        double angleToGoal = Math.atan2(Math.abs(robotPose.y() - goalPose.y()), Math.abs(robotPose.x() - goalPose.x()));
+        double d = shooterPose.distance(goalPose);
+        double angleToGoal = Math.atan2(Math.abs(shooterPose.y() - goalPose.y()), Math.abs(shooterPose.x() - goalPose.x()));
 
         double mathRPM;
         // select our dataset
@@ -157,18 +161,18 @@ public class Field {
             mathRPM = Range.clip(mathRPM, 2900, 3500);
         }
 
-        return mathRPM * AUTO_RPM_MULTIPLIER + AUTO_RPM_ADDITION;
+        return mathRPM * POLLEN_RPM_MULTIPLIER + POLLEN_RPM_ADDITION;
     }
 
-    public double getNectarRPM(Pose robotPose, Pose goalPose) {
+    public double getNectarRPM(Pose shooterPose, Pose goalPose) {
         // TODO: tune me with actual values
         // stolen from pollen
 
         // from Desmos: https://www.desmos.com/calculator/gy5epbwyah
         // 11-18-2026
 
-        double d = robotPose.distance(goalPose);
-        double angleToGoal = Math.atan2(Math.abs(robotPose.y() - goalPose.y()), Math.abs(robotPose.x() - goalPose.x()));
+        double d = shooterPose.distance(goalPose);
+        double angleToGoal = Math.atan2(Math.abs(shooterPose.y() - goalPose.y()), Math.abs(shooterPose.x() - goalPose.x()));
 
         double mathRPM;
         // select our dataset
@@ -184,7 +188,7 @@ public class Field {
             mathRPM = Range.clip(mathRPM, 2900, 3500);
         }
 
-        return mathRPM * AUTO_RPM_MULTIPLIER + AUTO_RPM_ADDITION;
+        return mathRPM * NECTAR_RPM_MULTIPLIER + NECTAR_RPM_ADDITION;
     }
 
     private static class Goal {
@@ -219,21 +223,22 @@ public class Field {
         public String toString() {
             String teamName = isBlue ? "Blue" : "Red";
             return "Team: " + teamName + " Center Pose: " + centerPose.toString() + " Left Pose: " + leftPose.toString() + " Right Pose: " + rightPose.toString();
-
         }
     }
 
     public static class ScoringData {
         private final boolean canScore; // whether we can score nectar at this point
-        private final double distance; // distance to goal in inches
+        private final double pollenDistance; // distance to goal in inches
+        private final double nectarDistance; // distance to goal in inches
         private final double nectarAngle; // angle to goal in radians
         private final double turretAngle; // ideal turret angle for shooting
         private final double pollenIdealRPM; // ideal RPM for pollen auto shoot
         private final double nectarIdealRPM; // ideal RPM for nectar auto shoot
 
-        public ScoringData(boolean canScore, double distance, double nectarAngle, double turretAngle, double pollenIdealRPM, double nectarIdealRPM) {
+        public ScoringData(boolean canScore, double pollenDistance, double nectarDistance, double nectarAngle, double turretAngle, double pollenIdealRPM, double nectarIdealRPM) {
             this.canScore = canScore;
-            this.distance = distance;
+            this.pollenDistance = pollenDistance;
+            this.nectarDistance = nectarDistance;
             this.nectarAngle = nectarAngle;
             this.turretAngle = turretAngle;
             this.pollenIdealRPM = pollenIdealRPM;
@@ -242,8 +247,12 @@ public class Field {
 
         public boolean canScore() { return canScore; }
 
-        public double distance() {
-            return distance;
+        public double pollenDistance() {
+            return pollenDistance;
+        }
+
+        public double nectarDistance() {
+            return nectarDistance;
         }
 
         public double nectarAngle() {
@@ -265,7 +274,8 @@ public class Field {
         @NonNull
         public String toString() {
             return "canScoreNectar: " + canScore +
-                    " d: " + distance +
+                    " pollenD: " + pollenDistance +
+                    " nectarD: " + nectarDistance +
                     " goalAngle: " + nectarAngle +
                     " turretAngle: " + turretAngle +
                     " pollenIdealRPM: " + pollenIdealRPM +

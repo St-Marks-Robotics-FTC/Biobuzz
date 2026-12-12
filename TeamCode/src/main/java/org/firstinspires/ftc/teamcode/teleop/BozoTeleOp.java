@@ -43,7 +43,7 @@ public abstract class BozoTeleOp extends OpMode {
     private TelemetryManager telemetryM;
     private boolean isRobotCentric = true; // start in robot-centric mode
     private double setRPM = MANUAL_STARTING_RPM;
-    private boolean flywheelOn = true;
+    private boolean nectarOn = false;
     private boolean isHolding = false;
     private boolean isManualRPM = false;
     private boolean rumble = false;
@@ -186,7 +186,15 @@ public abstract class BozoTeleOp extends OpMode {
     }
 
     private void handleFlywheel() {
-        if (gamepad1.bWasPressed()) flywheelOn = !flywheelOn;
+        if (gamepad1.bWasPressed()) { // toggle nectar system
+            if (nectarOn) {
+                robot.nectarLaunch.intake.off();
+                nectarOn = !nectarOn;
+            } else {
+                robot.nectarLaunch.intake.forward();
+                nectarOn = !nectarOn;
+            }
+        }
         if (gamepad1.yWasPressed()) isManualRPM = !isManualRPM;
 
         if (gamepad1.dpadUpWasPressed()) setRPM += ADJUST_RPM;
@@ -196,18 +204,15 @@ public abstract class BozoTeleOp extends OpMode {
 
         if (setRPM < 0) setRPM = 0;
 
-        if (flywheelOn) {
-            if (isManualRPM) { // manual (fallback)
-                robot.updateAutoShoot(lastScoringData); // update turret pos
-                robot.pollenLaunch.flywheel.update(setRPM, robot.getExpansionHubVoltage());
-                robot.nectarLaunch.flywheel.update(setRPM, robot.getExpansionHubVoltage());
-                robot.pollenLaunch.updateLaunch();
-                robot.nectarLaunch.updateLaunch();
-            } else { // automatic RPM
-                robot.updateAutoShoot(lastScoringData);
-            }
-        } else {
-            robot.pollenLaunch.flywheel.update(0, robot.getExpansionHubVoltage());
+        if (isManualRPM) { // manual (fallback)
+            robot.updateAutoShoot(lastScoringData); // update turret pos
+            robot.pollenLaunch.flywheel.update(setRPM, robot.getExpansionHubVoltage());
+            robot.pollenLaunch.updateLaunch();
+        } else { // automatic RPM
+            robot.updateAutoShoot(lastScoringData);
+        }
+
+        if (!nectarOn) {
             robot.nectarLaunch.flywheel.update(0, robot.getExpansionHubVoltage());
         }
     }
@@ -326,18 +331,19 @@ public abstract class BozoTeleOp extends OpMode {
         // super secret toggle
         if (gamepad1.left_stick_button && gamepad1.right_stick_button) IS_DEBUGGING= !IS_DEBUGGING;
 
-        double loopTime = loopTimer.get(TimeUnit.MILLISECONDS);
-
         // always output these to telemetry
         telemetryM.addData("desired RPM", robot.pollenLaunch.flywheel.getLastSetRPM());
-        telemetryM.addData("pollen intake current", robot.pollenLaunch.intake.getCurrent());
+        //telemetryM.addData("pollen intake current", robot.pollenLaunch.intake.getCurrent());
+        telemetryM.addData("nectar desired RPM", robot.nectarLaunch.flywheel.getLastSetRPM());
+        telemetryM.addData("nectar RPM", robot.nectarLaunch.flywheel.getRPM());
+        telemetryM.addData("nectar flywheel pwr", robot.nectarLaunch.flywheel.getPower());
         telemetryM.addData("I/O cycle (ms)", io.lastCycleMillis());
 
         // only output debug values if we're debugging - these kill our loop times
         if (IS_DEBUGGING) {
             // flywheel
             telemetryM.addData("current RPM", robot.pollenLaunch.flywheel.getRPM());
-            telemetryM.addData("flywheel pwr", robot.pollenLaunch.flywheel.getPower());
+            telemetryM.addData("pollen flywheel pwr", robot.pollenLaunch.flywheel.getPower());
 
             // odo
             telemetryM.debug("heading (deg): " + Math.toDegrees(follower.pose().heading()));

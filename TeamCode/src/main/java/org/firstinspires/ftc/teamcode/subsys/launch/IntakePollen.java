@@ -106,7 +106,7 @@ public class IntakePollen {
     public void forwardShooting() {
         if (state != State.FORWARD_SHOOTING) {
             motor.setPower(SHOOTING_POWER);
-            state = State.FORWARD;
+            state = State.FORWARD_SHOOTING;
         }
     }
 
