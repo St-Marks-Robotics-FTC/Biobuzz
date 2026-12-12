@@ -30,39 +30,38 @@ public class Field {
     public ScoringData getScoringData(Pose robotPose) {
         boolean isAudienceUp = (robotPose.y() < 72);
         Goal target = getGoal(isAudienceUp);
-        double behindY = isAudienceUp ? 1 : -1; // direction from the robot's side of the goal toward the backboard
 
-        double robotX = robotPose.x();
-        double robotY = robotPose.y();
-        double centerX = target.getCenterPose().x();
+        Pose leftPost = target.getLeftPose();
+        Pose rightPost = target.getRightPose();
 
-        Pose aimPost;
+        double leftPostHeading = headingBetweenPoses(leftPost, robotPose);
+        double rightPostHeading = headingBetweenPoses(rightPost, robotPose);
 
-        if (robotX - centerX >= Tunables.centerThreshold) {
-            aimPost = target.getLeftPose(); // robot is to the right, aim at the far (left) post
-        } else if (centerX - robotX >= Tunables.centerThreshold) {
-            aimPost = target.getRightPose(); // robot is to the left, aim at the far (right) post
-        } else { // robot is close enough to the center
-            aimPost = target.getCenterPose();
-        }
+        double angleToGoal = (leftPostHeading + rightPostHeading) / 2;
 
-        double goalX = aimPost.x();
-        double goalY = aimPost.y();
+        Pose aimPost = getAvgPose(leftPost, rightPost);
 
-        double dY = goalY - robotY;
-        double dX = goalX - robotX;
-        double angleToGoal = AngleUnit.normalizeRadians(Math.atan2(dY, dX));
         double dToGoal = robotPose.distance(aimPost);
-
-        // robot must be on its shooting side of the goal (in front of it, not behind the backboard)
-        double centerDistInFront = behindY * (target.getCenterPose().y() - robotY);
-        boolean canScore = (Math.abs(centerX - robotX) <= Tunables.maxScoringAbsRelativeX) &&
-                (centerDistInFront >= Tunables.minScoringRelativeY) &&
-                (centerDistInFront <= Tunables.maxScoringRelativeY);
 
         double idealRPM = getGuudRPM(robotPose, aimPost);
 
+        boolean canScore = true;
+
         return new ScoringData(canScore, dToGoal, angleToGoal, idealRPM);
+    }
+
+    private double headingBetweenPoses(Pose pose1, Pose pose2) {
+        double dX = pose1.x() - pose2.x();
+        double dY = pose1.y() - pose2.y();
+
+        return AngleUnit.normalizeRadians(Math.atan2(dY, dX));
+    }
+
+    private Pose getAvgPose(Pose pose1, Pose pose2) {
+        double x = (pose1.x() + pose2.x()) / 2;
+        double y = (pose1.y() + pose2.y()) / 2;
+
+        return new Pose(x, y);
     }
 
     private Goal getGoal(boolean isAudienceUp) {
@@ -71,15 +70,15 @@ public class Field {
         if (isBlueTeam) {
             // both goals for blue team share the same x values
             return new Goal(true,
-                    new Pose(76, baseY + behindY * 2),  // actual x pos: 74in
-                    new Pose(94, baseY + behindY * 2),  // actual x pos: 96in
-                    new Pose(85, baseY + behindY * 3));
+                    new Pose(76, baseY + behindY * 0),  // actual x pos: 74in
+                    new Pose(94, baseY + behindY * 0),  // actual x pos: 96in
+                    new Pose(85, baseY + behindY * 0));
         } else {
             // both goals for red team share the same x values
             return new Goal(false,
-                    new Pose(50, baseY + behindY * 2),  // actual x pos: 48in
-                    new Pose(68, baseY + behindY * 2),  // actual x pos: 70in
-                    new Pose(59, baseY + behindY * 3));
+                    new Pose(50, baseY + behindY * 0),  // actual x pos: 48in
+                    new Pose(68, baseY + behindY * 0),  // actual x pos: 70in
+                    new Pose(59, baseY + behindY * 0));
         }
     }
 
@@ -88,20 +87,21 @@ public class Field {
         // 11-18-2026
 
         double d = robotPose.distance(goalPose);
+        double absDX= Math.abs(robotPose.x() - goalPose.x());
         double angleToGoal = Math.atan2(Math.abs(robotPose.y() - goalPose.y()), Math.abs(robotPose.x() - goalPose.x()));
 
         double mathRPM;
         // select our dataset
-        if (angleToGoal > Tunables.autoRPMSwitchoffAngle) {
-            // shooting pretty directly
+        if (absDX < Tunables.dXSwitchoff) {
+            // shooting close
             mathRPM = 1.02203 * d * d - 95.34311 * d + 5278.09381;
             // keep it within the regression outputs
             mathRPM = Range.clip(mathRPM, 3000, 3100);
         } else {
-            // shallow angle shot
-            mathRPM = 14.068 * d + 2287.62051;
+            // shooting far
+            mathRPM = 15.5 * d + 2287.62051 + 100;
             // keep it within the regression outputs
-            mathRPM = Range.clip(mathRPM, 2900, 3500);
+            mathRPM = Range.clip(mathRPM, 2900, 3700);
         }
 
         return mathRPM * Tunables.autoRPMMultiplier + Tunables.autoRPMAddition;

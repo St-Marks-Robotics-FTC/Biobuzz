@@ -156,10 +156,10 @@ public class Tunables {
 
     public static double centerThreshold = 20;
 
-    public static double audienceY = 64;
+    public static double audienceY = 54;
 
-    public static double scoringY = 80;
-    public static double autoRPMSwitchoffAngle = 0.965251;
+    public static double scoringY = 90;
+    public static double dXSwitchoff = 30;
 
     public static double maxScoringAbsRelativeX = 36;
     public static double maxScoringRelativeY = 48;
