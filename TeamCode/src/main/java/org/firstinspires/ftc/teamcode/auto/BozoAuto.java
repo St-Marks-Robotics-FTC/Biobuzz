@@ -396,7 +396,7 @@ public abstract class BozoAuto extends OpMode {
             case CASE1_TRAVEL_TO_SHOOT_4:
                 if (!follower.isBusy()) {
                     if (Vision.limelight.getLatestResult().getBotposeTagCount() > Tunables.tagThreshold) {
-                        setState(State.CASE1_SPEED_UP_SHOOT_4);
+                        launchWhenAtSpeed(State.CASE1_FEED_SHOOT_4);  //setState(State.CASE1_SPEED_UP_SHOOT_4);
                     } else {
                         shutOff();
                         driveThen(tippedShootToParkPath, State.CASE1_TRAVEL_TO_PARK);
