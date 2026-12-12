@@ -77,7 +77,7 @@ public class Tunables {
 
     public static double tagThreshold = 2; // amount of tags we need at least
     public static double shootRPM = 3100; // target flywheel RPM while lined up to shoot
-    public static double flywheelRPMMargin = 75; // how close to shootRPM we must be before feeding balls
+    public static double flywheelRPMMargin = 25; // how close to shootRPM we must be before feeding balls
     public static long flowerRefuelDurationMillis = 625; // how long to intake while driving through the refuel line
     public static long refuelDurationMillis = 150; // how long to intake while driving through the refuel line
     public static double flowerIntakeSpeed = 0.3; // 0-1 speed to intake flower (lower=slower)
