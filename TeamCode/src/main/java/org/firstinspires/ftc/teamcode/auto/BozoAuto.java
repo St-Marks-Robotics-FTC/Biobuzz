@@ -394,7 +394,14 @@ public abstract class BozoAuto extends OpMode {
                 }
                 break;
             case CASE1_TRAVEL_TO_SHOOT_4:
-                if (!follower.isBusy()) setState(State.CASE1_SPEED_UP_SHOOT_4);
+                if (!follower.isBusy()) {
+                    if (vision.getLastTagCount() >= Tunables.tagThreshold) {
+                        setState(State.CASE1_SPEED_UP_SHOOT_4);
+                    } else {
+                        shutOff();
+                        driveThen(tippedShootToParkPath, State.CASE1_TRAVEL_TO_PARK);
+                    }
+                }
                 break;
             case CASE1_SPEED_UP_SHOOT_4:
                 launchWhenAtSpeed(State.CASE1_FEED_SHOOT_4);
@@ -524,12 +531,12 @@ public abstract class BozoAuto extends OpMode {
             case CASE2B_FEED_SHOOT_3:
                 if (!robot.isLaunching()) {
                     robot.intake.forward();
+                    robot.flower.goDown();
                     driveThen(shootToScoringFlowerIntermediatePath, State.CASE2B_TRAVEL_TO_SCORING_FLOWER_INTERMEDIATE);
                 }
                 break;
             case CASE2B_TRAVEL_TO_SCORING_FLOWER_INTERMEDIATE:
                 if (!follower.isBusy()) {
-                    robot.flower.startShake();
                     driveThen(scoringFlowerIntermediateToScoringFlowerPath, State.CASE2B_TRAVEL_TO_SCORING_FLOWER);
                 }
                 break;
@@ -541,7 +548,6 @@ public abstract class BozoAuto extends OpMode {
                 break;
             case CASE2B_COLLECT_SCORING_FLOWER:
                 if (finishedCollecting()) {
-                    robot.flower.startShake();
                     driveThen(scoringFlowerToScoringFlowerIntermediatePath, State.CASE2B_TRAVEL_FROM_SCORING_FLOWER_TO_INTERMEDIATE);
                 }
                 break;
