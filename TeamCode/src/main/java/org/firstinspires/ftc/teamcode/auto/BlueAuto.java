@@ -24,8 +24,8 @@ public class BlueAuto extends BozoAuto {
     public static Pose tippedShootPose = new Pose(shootPose.x(), 144 - shootPose.y(), Math.toRadians(90));
 
     // ---------------------------------------------------------------- SCORING SIDE: the scoring flower
-    public static Pose scoringFlowerIntermediatePose = new Pose(96, 24, Math.toRadians(270));
-    public static Pose scoringFlowerPose = new Pose(96, Tunables.flowerDistance, Math.toRadians(270));
+    public static Pose scoringFlowerIntermediatePose = new Pose(98, 24, Math.toRadians(270));
+    public static Pose scoringFlowerPose = new Pose(98, Tunables.flowerDistance, Math.toRadians(270));
 
     // ---------------------------------------------------------------- AUDIENCE SIDE: the audience flower + checkpoint
     public static Pose tippedShootToAudienceFlowerControlPose = new Pose(126, 64, Math.toRadians(0));
