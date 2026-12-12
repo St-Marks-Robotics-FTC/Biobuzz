@@ -395,7 +395,7 @@ public abstract class BozoAuto extends OpMode {
                 break;
             case CASE1_TRAVEL_TO_SHOOT_4:
                 if (!follower.isBusy()) {
-                    if (vision.getLatestResult().getBotposeTagCount() >= Tunables.tagThreshold) {
+                    if (vision.getLatestResult().getBotposeTagCount() > Tunables.tagThreshold) {
                         setState(State.CASE1_SPEED_UP_SHOOT_4);
                     } else {
                         shutOff();
