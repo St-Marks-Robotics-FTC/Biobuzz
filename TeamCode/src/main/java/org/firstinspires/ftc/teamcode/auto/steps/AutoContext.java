@@ -41,16 +41,13 @@ public final class AutoContext {
     /** Closes both transfers, stops both intakes and flywheels. **/
     public void shutOff() {
         robot.pollenLaunch.transfer.close();
-        robot.nectarLaunch.transfer.close();
         robot.pollenLaunch.intake.off();
-        robot.nectarLaunch.intake.off();
         flywheelsOn = false;
     }
 
     /** Both intakes on. **/
     public void intakeForward() {
         robot.pollenLaunch.intake.forward();
-        robot.nectarLaunch.intake.forward();
     }
 
     /**
@@ -64,17 +61,15 @@ public final class AutoContext {
         } else {
             double voltage = robot.getExpansionHubVoltage();
             robot.pollenLaunch.flywheel.update(0, voltage);
-            robot.nectarLaunch.flywheel.update(0, voltage);
             robot.pollenLaunch.turret.updateAngle(scoringData.turretAngle());
             robot.pollenLaunch.updateLaunch();
-            robot.nectarLaunch.updateLaunch();
             robot.flower.update();
         }
     }
 
     /** true when both flywheels are commanded above 0 and within {@link BozoAuto#FLYWHEEL_RPM_MARGIN} of their commanded RPM **/
-    public boolean areFlywheelsWithinMargin() {
-        return isWithinMargin(robot.pollenLaunch.flywheel) && isWithinMargin(robot.nectarLaunch.flywheel);
+    public boolean isFlywheelWithinMargin() {
+        return isWithinMargin(robot.pollenLaunch.flywheel);
     }
 
     private static boolean isWithinMargin(Flywheel flywheel) {
