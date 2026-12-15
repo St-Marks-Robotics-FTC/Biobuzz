@@ -10,7 +10,6 @@ import org.firstinspires.ftc.teamcode.io.core.IoThread;
 import org.firstinspires.ftc.teamcode.io.devices.MotorDevice;
 import org.firstinspires.ftc.teamcode.io.devices.ProximitySensorDevice;
 import org.firstinspires.ftc.teamcode.io.core.ReadPeriod;
-import org.firstinspires.ftc.teamcode.io.core.TimedValue;
 import org.firstinspires.ftc.teamcode.io.core.WritePolicy;
 
 @Configurable
@@ -29,23 +28,21 @@ public class IntakeNectar {
     /** end configurables **/
 
     public enum State {
-        OFF, // intake completely unpowered
-        FORWARD, // intake full power
+        OFF, // no power
+        FORWARD, // full power
         FORWARD_SHOOTING, // lower power while shooting
         HOLD, // intake partially powered, just enough to keep balls in but save power
-        REVERSE, // intake full power reverse
+        REVERSE,
+        EJECT, // same as reverse but returns to queueState when done
     }
 
-    private State state = State.OFF; // what the motor should be doing
-    private State appliedState = State.OFF; // what we last wrote to the motor
+    private State state = State.OFF;
     private Timer fullTimer;
     private Timer ejectTimer; // time since a wrong-team ball was last seen while ejecting
     double lastIntakeHoldPower = HOLD_POWER;
 
     private final boolean isBlueTeam;
-    private boolean ejecting = false; // true while reversing out a wrong-team ball
-    private State resumeState = State.OFF; // while ejecting: the state the robot last asked for, restored when ejecting ends
-    private boolean powerSavedOff = false; // true when OFF came from the full-intake power save, not from a command; cleared by any command
+    private State queueState = State.OFF; // restore to this state after an eject
 
     private final MotorDevice motor; // writes and reads run on the I/O thread
     public final ColorSensorDevice colorSensor;
@@ -63,146 +60,125 @@ public class IntakeNectar {
         colorSensor = new ColorSensorDevice(io, "colorSensor", new ColorSensorDevice.Config().colorReads(ReadPeriod.millis(50))); // default settings
 
         sensor0 = new ProximitySensorDevice(io, "nectarSensor0", ReadPeriod.millis(READ_MILLIS));
-        sensor1 = new ProximitySensorDevice(io, "nectarSensor1",  ReadPeriod.millis(READ_MILLIS));
+        sensor1 = new ProximitySensorDevice(io, "nectarSensor1", ReadPeriod.millis(READ_MILLIS));
         sensor2 = new ProximitySensorDevice(io, "nectarSensor2", ReadPeriod.millis(READ_MILLIS));
         fullTimer = new Timer();
         ejectTimer = new Timer();
     }
 
-    /** Call every loop. Ejects wrong-team balls seen at sensor0, then writes the commanded state to the motor. */
     public void update(boolean overridePowerSave) { // need to continuously update for power save function and caching
-        if (overridePowerSave) {
-            forwardShooting();
-        } else {
-            updateEject();
-
-            if (state == State.FORWARD && USE_POWER_SAVE && !overridePowerSave && isFull()) {
-                off();
-                powerSavedOff = true;
-            }
-
-            applyState();
+        switch (state) {
+            case OFF:
+                break; // do nothing
+            case REVERSE:
+                break; // do nothing
+            case FORWARD_SHOOTING:
+                break; // don't eject while shooting
+            case FORWARD:
+                if (!overridePowerSave && checkEject()) break;
+                if (isFull() && USE_POWER_SAVE && !overridePowerSave) {
+                    off();
+                }
+                break;
+            case HOLD:
+                if (!overridePowerSave && checkEject()) break;
+                if (HOLD_POWER != lastIntakeHoldPower) {
+                    motor.setPower(HOLD_POWER);
+                    lastIntakeHoldPower = HOLD_POWER;
+                }
+                break;
+            case EJECT:
+                if (isWrongTeamColor()) {
+                    ejectTimer.reset(); // keep reversing until the ball has been gone for EJECT_HOLD_MILLIS
+                } else if (ejectTimer.milliseconds() >= EJECT_HOLD_MILLIS) {
+                    setState(queueState);
+                }
+                break;
         }
     }
 
-    /** Writes the motor power for {@link #state}, only when it changed (HOLD also when HOLD_POWER changed). */
-    private void applyState() {
-        if (state == State.HOLD) {
-            if (appliedState != State.HOLD || HOLD_POWER != lastIntakeHoldPower) {
-                motor.setPower(HOLD_POWER);
-                lastIntakeHoldPower = HOLD_POWER;
-            }
-        } else if (appliedState != state) {
-            switch (state) {
-                case OFF: motor.setPower(0); break;
-                case FORWARD: motor.setPower(1); break;
-                case REVERSE: motor.setPower(-1); break;
-                default: throw new IllegalStateException("unhandled intake state " + state);
-            }
-        }
-        appliedState = state;
-    }
-
-
-    private void updateEject() {
-        boolean wrongTeamBall = isWrongTeamColor();
-        if (!ejecting && wrongTeamBall && sensor0.detection().objectDetected()) {
-            resumeState = state;
-            ejecting = true;
-            state = State.REVERSE;
+    // return true if we start ejecting
+    private boolean checkEject() {
+        if (isWrongTeamColor() && sensor0.detection().objectDetected()) {
+            queueState = state;
             ejectTimer.reset();
-        } else if (ejecting) {
-            if (wrongTeamBall) {
-                ejectTimer.reset(); // keep reversing until the ball has been gone for EJECT_HOLD_MILLIS
-            } else if (ejectTimer.milliseconds() >= EJECT_HOLD_MILLIS) {
-                ejecting = false;
-                // power save only turned us off because we were full; the eject made room, so resume intake
-                state = (resumeState == State.OFF && powerSavedOff) ? State.FORWARD : resumeState;
-                fullTimer.reset(); // don't power-save off the instant we resume
-            }
+            setState(State.EJECT);
+            return true;
         }
+        return false;
     }
 
-    /** True when the sensed ball is the other team's color: more red than blue on blue team, vice versa. */
     private boolean isWrongTeamColor() {
         ColorSensorDevice.ColorReading c = colorSensor.color();
         return isBlueTeam ? c.red() > c.blue() : c.blue() > c.red();
     }
 
-    // we check states to prevent unnecessary writes
+    // instantly set a state (override wrong color reverse)
+    private void setState(State newState) {
+        if (state == newState) return;
+        switch (newState) {
+            case OFF: motor.setPower(0); break;
+            case FORWARD: motor.setPower(1); break;
+            case FORWARD_SHOOTING: motor.setPower(SHOOTING_POWER); break;
+            case HOLD:
+                motor.setPower(HOLD_POWER);
+                lastIntakeHoldPower = HOLD_POWER;
+                break;
+            case REVERSE:
+            case EJECT:
+                motor.setPower(-1);
+                break;
+        }
+        state = newState;
+    }
+
+    // queue a state to apply after we're done reversing exiting the ball
+    private void queueState(State newState) {
+        if (state == State.EJECT) {
+            queueState = newState;
+        } else {
+            setState(newState);
+        }
+    }
+
+    private State getQueuedState() {
+        return state == State.EJECT ? queueState : state;
+    }
 
     public void off() {
-        powerSavedOff = false;
-        if (ejecting) {
-            resumeState = State.OFF;
-        } else {
-            state = State.OFF;
-        }
+        queueState(State.OFF);
     }
 
     public void forward() {
-        powerSavedOff = false;
-        if (ejecting) {
-            resumeState = State.FORWARD;
-        } else {
-            state = State.FORWARD;
-        }
+        queueState(State.FORWARD);
     }
 
+    // shooting forces a state write
     public void forwardShooting() {
-        if (state != State.FORWARD_SHOOTING) {
-            motor.setPower(SHOOTING_POWER);
-            state = State.FORWARD_SHOOTING;
-        }
+        setState(State.FORWARD_SHOOTING);
     }
 
     public void toggle() {
-        if (ejecting) {
-            if (resumeState != State.FORWARD) {
-                forward();
-            } else {
-                off();
-            }
+        if (getQueuedState() != State.FORWARD) {
+            forward();
         } else {
-            if (state != State.FORWARD) {
-                forward();
-            } else {
-                off();
-            }
+            off();
         }
     }
 
     public void hold() {
-        powerSavedOff = false;
-        if (ejecting) {
-            resumeState = State.HOLD;
-        } else {
-            state = State.HOLD;
-        }
+        queueState(State.HOLD);
     }
 
     public void reverse() {
-        powerSavedOff = false;
-        if (ejecting) {
-            resumeState = State.REVERSE;
-        } else {
-            state = State.REVERSE;
-        }
+        queueState(State.REVERSE);
     }
 
     public void toggleReverse() {
-        if (ejecting) {
-            if (resumeState != State.REVERSE) {
-                reverse();
-            } else {
-                forward();
-            }
+        if (getQueuedState() != State.REVERSE) {
+            reverse();
         } else {
-            if (state != State.REVERSE) {
-                reverse();
-            } else {
-                forward();
-            }
+            forward();
         }
     }
 
@@ -249,6 +225,10 @@ public class IntakeNectar {
 
     public boolean isReverse() {
         return state == State.REVERSE;
+    }
+
+    public boolean isEjecting() {
+        return state == State.EJECT;
     }
 
     public State getState() { return state; }

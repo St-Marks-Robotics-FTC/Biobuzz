@@ -43,7 +43,6 @@ public abstract class BozoTeleOp extends OpMode {
     private TelemetryManager telemetryM;
     private boolean isRobotCentric = true; // start in robot-centric mode
     private double setRPM = MANUAL_STARTING_RPM;
-    private boolean nectarOn = false;
     private boolean isHolding = false;
     private boolean isManualRPM = false;
     private boolean rumble = false;
@@ -187,14 +186,13 @@ public abstract class BozoTeleOp extends OpMode {
 
     private void handleFlywheel() {
         if (gamepad1.bWasPressed()) { // toggle nectar system
-            if (nectarOn) {
-                robot.nectarLaunch.intake.off();
-                nectarOn = !nectarOn;
+            if (robot.nectarLaunch.isDisabled()) {
+                robot.nectarLaunch.enable();
             } else {
-                robot.nectarLaunch.intake.forward();
-                nectarOn = !nectarOn;
+                robot.nectarLaunch.disable();
             }
         }
+
         if (gamepad1.yWasPressed()) isManualRPM = !isManualRPM;
 
         if (gamepad1.dpadUpWasPressed()) setRPM += ADJUST_RPM;
@@ -211,10 +209,6 @@ public abstract class BozoTeleOp extends OpMode {
         } else { // automatic RPM
             robot.updateAutoShoot(lastScoringData);
         }
-
-        if (!nectarOn) {
-            robot.nectarLaunch.flywheel.update(0, robot.getExpansionHubVoltage());
-        }
     }
 
     private void handleFlower() {
@@ -229,17 +223,14 @@ public abstract class BozoTeleOp extends OpMode {
     }
 
     private void handleIntake() {
-        if (gamepad1.a) { // force intakes forward
+        if (gamepad1.a) { // nectar intake handled by its own class
             robot.pollenLaunch.intake.forward();
-            robot.nectarLaunch.intake.forward();
         }
         if (gamepad1.xWasPressed()) {
             robot.pollenLaunch.intake.reverse();
-            robot.nectarLaunch.intake.reverse();
         }
         if (gamepad1.xWasReleased()) {
             robot.pollenLaunch.intake.forward();
-            robot.nectarLaunch.intake.forward();
         }
     }
 

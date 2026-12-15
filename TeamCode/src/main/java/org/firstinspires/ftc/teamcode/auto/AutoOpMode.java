@@ -64,6 +64,7 @@ public abstract class AutoOpMode extends OpMode {
         io.start(); // every device exists now; first cycle writes the init positions
 
         robot.pollenLaunch.turret.updateAngle(Math.toRadians(-90));
+        robot.nectarLaunch.disable(); // we don't use nectar in auto so we should save power
         ctx = new AutoContext(robot, follower, vision, new Field(isBlueTeam()));
 
         Step route = buildRoute(ctx);

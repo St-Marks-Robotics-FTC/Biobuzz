@@ -17,6 +17,7 @@ public class LaunchNectar {
     /** end configurables **/
 
     private enum LaunchState {
+        DISABLED, // no commands apply
         LOCKED,
         START_LAUNCH,
         STOPPING_INTAKE,
@@ -24,7 +25,8 @@ public class LaunchNectar {
         SHOOTING
     }
 
-    private LaunchState launchState = LaunchState.LOCKED;
+    private LaunchState launchState = LaunchState.DISABLED; // start disabled to save power
+
     private final Timer launchTimer;
 
     public Flywheel flywheel;
@@ -44,13 +46,21 @@ public class LaunchNectar {
     }
 
     public void update(Field.ScoringData scoringData, double voltage) {
-        flywheel.update(scoringData.nectarIdealRPM(), voltage);
-
         updateLaunch();
+        if (launchState != LaunchState.DISABLED) {
+            flywheel.update(scoringData.nectarIdealRPM(), voltage);
+        } else {
+            flywheel.update(0, 12);
+        }
     }
 
     public void updateLaunch() {
         switch (launchState) {
+            case DISABLED:
+                // save power
+                intake.off();
+                transfer.close();
+                break;
             case LOCKED:
                 // do nothing
                 break;
@@ -92,6 +102,20 @@ public class LaunchNectar {
     }
 
     public boolean isLaunching() {
-        return launchState != LaunchState.LOCKED;
+        return launchState != LaunchState.LOCKED && launchState != LaunchState.DISABLED;
+    }
+
+    public boolean isDisabled() {
+        return launchState == LaunchState.DISABLED;
+    }
+
+    public void disable() {
+        launchState = LaunchState.DISABLED;
+    }
+
+    public void enable() {
+        // prepare to shoot
+        launchState = LaunchState.LOCKED;
+        intake.forward();
     }
 }
