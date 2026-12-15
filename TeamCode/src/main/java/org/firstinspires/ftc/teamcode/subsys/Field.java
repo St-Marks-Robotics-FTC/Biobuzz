@@ -19,16 +19,12 @@ public class Field {
     public static double NECTAR_RPM_ADDITION = 100; // add this many RPMs to auto RPM output
     public static double NECTAR_RPM_MULTIPLIER = 1; // multiply auto RPM output by this
 
-    public static double CENTER_THRESHOLD = 20;
+    public static double DX_SWITCHOFF = 20;
 
     public static double AUDIENCE_Y = 64;
 
     public static double SCORING_Y = 80;
     public static double AUTO_RPM_SWITCHOFF_ANGLE = 0.965251;
-
-    public static double MAX_SCORING_ABS_RELATIVE_X = 36;
-    public static double MAX_SCORING_RELATIVE_Y = 1000; // shouldn't make a difference
-    public static double MIN_SCORING_RELATIVE_Y = 30;
 
     // from Onshape 12-8-2026
     public static double POLLEN_OFFSET = 3.714;
@@ -42,69 +38,34 @@ public class Field {
         this.isBlueTeam = isBlueTeam;
     }
 
-    /*
-    Goal aim points. Each goal has a left post (lower x), a right post
-    (higher x) and a center point. Y offsets are measured "behind" the goal, i.e. away from the
-    side the robot shoots from: +y for the audience goal (robot below it), -y for the scoring
-    goal (robot above it). Both goals of a color share the same offsets, mirrored.
-
-    The audience (y=64) and scoring (y=80) goals are mirrored across y=72, so behindY flips the
-    offset direction between them.
-
-    blue: left x=76 (+2 behind), right x=94 (+2 behind), center x=85 (+3 behind)
-    red:  left x=50 (+2 behind), right x=68 (+2 behind), center x=59 (+3 behind)
-     */
-
+    // TODO: add fixed lookahead based off of velocity
     public ScoringData getScoringData(MotionState robotState) {
         Pose robotPose = robotState.pose();
         Pose pollenShooterPose = getPollenShooterPose(robotPose);
         Pose nectarShooterPose = getNectarShooterPose(robotPose);
         boolean isAudienceUp = (robotPose.y() < 72);
         Goal target = getGoal(isAudienceUp);
-        double behindY = isAudienceUp ? 1 : -1; // direction from the robot's side of the goal toward the backboard
 
-        double robotX = robotPose.x();
-        double robotY = robotPose.y();
+        Pose leftPost = target.getLeftPose();
+        Pose rightPost = target.getRightPose();
 
-        double centerX = target.getCenterPose().x();
+        double leftPostHeading = headingBetweenPoses(leftPost, robotPose);
+        double rightPostHeading = headingBetweenPoses(rightPost, robotPose);
 
-        Pose aimPost;
+        Pose centerPost = target.getCenterPose();
 
-        if (robotX - centerX >= CENTER_THRESHOLD) {
-            aimPost = target.getLeftPose(); // robot is to the right, aim at the far (left) post
-        } else if (centerX - robotX >= CENTER_THRESHOLD) {
-            aimPost = target.getRightPose(); // robot is to the left, aim at the far (right) post
-        } else { // robot is close enough to the center
-            aimPost = target.getCenterPose();
-        }
+        double pollenAngle = findIdealHeading(pollenShooterPose, leftPost, rightPost);
+        double nectarAngle = findIdealHeading(nectarShooterPose, leftPost, rightPost);
 
-        double goalX = aimPost.x();
-        double goalY = aimPost.y();
+        double pollenDGoal = pollenShooterPose.distance(centerPost);
+        double nectarDGoal = nectarShooterPose.distance(centerPost);
 
-        double robotDY = goalY - nectarShooterPose.y();
-        double robotDX = goalX - nectarShooterPose.x();
-
-        double pollenDY = goalY - pollenShooterPose.y();
-        double pollenDX = goalX - pollenShooterPose.x();
-
-        double nectarAngle = AngleUnit.normalizeRadians(Math.atan2(robotDY, robotDX));
-        double pollenAngle = AngleUnit.normalizeRadians(Math.atan2(pollenDY, pollenDX));
-
-        double pollenDGoal = pollenShooterPose.distance(aimPost);
-        double nectarDGoal = nectarShooterPose.distance(aimPost);
-
-        // robot must be on its shooting side of the goal (in front of it, not behind the backboard)
-        double centerDistInFront = behindY * (target.getCenterPose().y() - robotY);
-        boolean canScore = (Math.abs(centerX - robotX) <= MAX_SCORING_ABS_RELATIVE_X) &&
-                (centerDistInFront >= MIN_SCORING_RELATIVE_Y) &&
-                (centerDistInFront <= MAX_SCORING_RELATIVE_Y);
-
-        double pollenIdealRPM = getPollenRPM(pollenShooterPose, aimPost);
-        double nectarIdealRPM = getNectarRPM(nectarShooterPose, aimPost);
+        double pollenIdealRPM = getPollenRPM(pollenShooterPose, centerPost);
+        double nectarIdealRPM = getNectarRPM(nectarShooterPose, centerPost);
 
         double turretAngle = AngleUnit.normalizeRadians(pollenAngle - robotPose.heading()); // account for robot heading
 
-        return new ScoringData(canScore, pollenDGoal, nectarDGoal, nectarAngle, turretAngle, pollenIdealRPM, nectarIdealRPM);
+        return new ScoringData(pollenDGoal, nectarDGoal, nectarAngle, turretAngle, pollenIdealRPM, nectarIdealRPM);
     }
 
     private Pose getPollenShooterPose(Pose robotPose) {
@@ -122,21 +83,35 @@ public class Field {
         return new Pose(x, y);
     }
 
+    private double findIdealHeading(Pose shooterPose, Pose leftPost, Pose rightPost) {
+        double leftPostHeading = headingBetweenPoses(leftPost, shooterPose);
+        double rightPostHeading = headingBetweenPoses(rightPost, shooterPose);
+
+        return AngleUnit.normalizeRadians((leftPostHeading + rightPostHeading) / 2);
+    }
+
+    private double headingBetweenPoses(Pose pose1, Pose pose2) {
+        double dX = pose1.x() - pose2.x();
+        double dY = pose1.y() - pose2.y();
+
+        return AngleUnit.normalizeRadians(Math.atan2(dY, dX));
+    }
+
     private Goal getGoal(boolean isAudienceUp) {
         double baseY = isAudienceUp ? AUDIENCE_Y : SCORING_Y;
-        double behindY = isAudienceUp ? 1 : -1; // +y is behind the audience goal, -y behind the scoring goal
+
         if (isBlueTeam) {
             // both goals for blue team share the same x values
-            return new Goal(true,
-                    new Pose(76, baseY + behindY * 2),  // actual x pos: 74in
-                    new Pose(94, baseY + behindY * 2),  // actual x pos: 96in
-                    new Pose(85, baseY + behindY * 3));
+            return new Goal(
+                    new Pose(76, baseY),  // actual x pos: 74in
+                    new Pose(94, baseY)   // actual x pos: 96in
+            );
         } else {
             // both goals for red team share the same x values
-            return new Goal(false,
-                    new Pose(50, baseY + behindY * 2),  // actual x pos: 48in
-                    new Pose(68, baseY + behindY * 2),  // actual x pos: 70in
-                    new Pose(59, baseY + behindY * 3));
+            return new Goal(
+                    new Pose(50, baseY),  // actual x pos: 48in
+                    new Pose(68, baseY)  // actual x pos: 70in
+            );
         }
     }
 
@@ -145,11 +120,11 @@ public class Field {
         // 11-18-2026
 
         double d = shooterPose.distance(goalPose);
-        double angleToGoal = Math.atan2(Math.abs(shooterPose.y() - goalPose.y()), Math.abs(shooterPose.x() - goalPose.x()));
+        double absDX= Math.abs(shooterPose.x() - goalPose.x());
 
         double mathRPM;
         // select our dataset
-        if (angleToGoal > AUTO_RPM_SWITCHOFF_ANGLE) {
+        if (absDX < DX_SWITCHOFF) {
             // shooting pretty directly
             mathRPM = 1.02203 * d * d - 95.34311 * d + 5278.09381;
             // keep it within the regression outputs
@@ -172,11 +147,11 @@ public class Field {
         // 11-18-2026
 
         double d = shooterPose.distance(goalPose);
-        double angleToGoal = Math.atan2(Math.abs(shooterPose.y() - goalPose.y()), Math.abs(shooterPose.x() - goalPose.x()));
+        double absDX= Math.abs(shooterPose.x() - goalPose.x());
 
         double mathRPM;
         // select our dataset
-        if (angleToGoal > AUTO_RPM_SWITCHOFF_ANGLE) {
+        if (absDX < DX_SWITCHOFF) {
             // shooting pretty directly
             mathRPM = 1.02203 * d * d - 95.34311 * d + 5278.09381;
             // keep it within the regression outputs
@@ -192,20 +167,12 @@ public class Field {
     }
 
     private static class Goal {
-        private final boolean isBlue;
         private final Pose leftPose;
         private final Pose rightPose;
-        private final Pose centerPose;
 
-        Goal(boolean isBlue, Pose leftPose, Pose rightPose, Pose centerPose) {
-            this.isBlue = isBlue;
+        Goal(Pose leftPose, Pose rightPose) {
             this.leftPose = leftPose;
             this.rightPose = rightPose;
-            this.centerPose = centerPose;
-        }
-
-        public boolean getIsBlue() {
-            return isBlue;
         }
 
         public Pose getRightPose() {
@@ -216,18 +183,19 @@ public class Field {
             return leftPose;
         }
         public Pose getCenterPose() {
-            return centerPose;
+            double x = (leftPose.x() + rightPose.x()) / 2;
+            double y = (leftPose.y() + rightPose.y()) / 2;
+
+            return new Pose (x, y); // no heading - but we don't use it for calculations anyways
         }
 
         @NonNull
         public String toString() {
-            String teamName = isBlue ? "Blue" : "Red";
-            return "Team: " + teamName + " Center Pose: " + centerPose.toString() + " Left Pose: " + leftPose.toString() + " Right Pose: " + rightPose.toString();
+            return "Center Pose: " + getCenterPose().toString() + " Left Pose: " + leftPose.toString() + " Right Pose: " + rightPose.toString();
         }
     }
 
     public static class ScoringData {
-        private final boolean canScore; // whether we can score nectar at this point
         private final double pollenDistance; // distance to goal in inches
         private final double nectarDistance; // distance to goal in inches
         private final double nectarAngle; // angle to goal in radians
@@ -235,8 +203,7 @@ public class Field {
         private final double pollenIdealRPM; // ideal RPM for pollen auto shoot
         private final double nectarIdealRPM; // ideal RPM for nectar auto shoot
 
-        public ScoringData(boolean canScore, double pollenDistance, double nectarDistance, double nectarAngle, double turretAngle, double pollenIdealRPM, double nectarIdealRPM) {
-            this.canScore = canScore;
+        public ScoringData(double pollenDistance, double nectarDistance, double nectarAngle, double turretAngle, double pollenIdealRPM, double nectarIdealRPM) {
             this.pollenDistance = pollenDistance;
             this.nectarDistance = nectarDistance;
             this.nectarAngle = nectarAngle;
@@ -244,8 +211,6 @@ public class Field {
             this.pollenIdealRPM = pollenIdealRPM;
             this.nectarIdealRPM = nectarIdealRPM;
         }
-
-        public boolean canScore() { return canScore; }
 
         public double pollenDistance() {
             return pollenDistance;
@@ -273,8 +238,7 @@ public class Field {
 
         @NonNull
         public String toString() {
-            return "canScoreNectar: " + canScore +
-                    " pollenD: " + pollenDistance +
+            return "pollenD: " + pollenDistance +
                     " nectarD: " + nectarDistance +
                     " goalAngle: " + nectarAngle +
                     " turretAngle: " + turretAngle +

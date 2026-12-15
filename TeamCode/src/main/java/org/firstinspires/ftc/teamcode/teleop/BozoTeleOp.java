@@ -45,19 +45,14 @@ public abstract class BozoTeleOp extends OpMode {
     private double setRPM = MANUAL_STARTING_RPM;
     private boolean isHolding = false;
     private boolean isManualRPM = false;
-    private boolean rumble = false;
-    private Timer rumbleTimer;
     private Pose lastTurnPose = new Pose(0, 0, 0); // don't be null cause i don't like crashes
     private Field.ScoringData lastScoringData;
-    private boolean lastCanScore = false;
     private long previousNanoTime = 0L;
 
     @Override
     public void init() {
         loopTimer = new Timer();
         telemetryM = PanelsTelemetry.INSTANCE.getTelemetry(); // set up our Panels telemetry manager
-
-        rumbleTimer = new Timer();
 
         io = new IoThread(hardwareMap);
         robot = new Robot(io, isBlueTeam());
@@ -249,25 +244,6 @@ public abstract class BozoTeleOp extends OpMode {
             robot.nectarLaunch.startLaunch();
             endHold();
         }
-
-        boolean canScore = lastScoringData.canScore();
-
-        if (!lastCanScore && canScore) { // start rumbling
-            rumble = true;
-            rumbleTimer.reset();
-            gamepad1.rumble(150);
-        } else if (lastCanScore && !canScore) { // stop rumbling
-            rumble = false;
-            rumbleTimer.reset();
-            gamepad1.stopRumble();
-        }
-
-        if (rumbleTimer.milliseconds() > 120 && rumble) { // keep rumbling
-            rumbleTimer.reset();
-            gamepad1.rumble(150);
-        }
-
-        lastCanScore = canScore;
     }
     /*
     private void handleLight(int ballCount) {
