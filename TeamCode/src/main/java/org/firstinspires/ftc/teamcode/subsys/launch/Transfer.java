@@ -12,7 +12,7 @@ public class Transfer {
 
     public static double PRIORITY_MULTIPLIER = 1; // open/close is a small position change, but VITAL
     public static double POLLEN_POS_OPEN = 0.958;
-    public static double POLLEN_POS_CLOSED = 0.728;
+    public static double POLLEN_POS_CLOSED = 0.830;
 
     public static double NECTAR_POS_OPEN = 0.030;
     public static double NECTAR_POS_CLOSED = 0.400;
