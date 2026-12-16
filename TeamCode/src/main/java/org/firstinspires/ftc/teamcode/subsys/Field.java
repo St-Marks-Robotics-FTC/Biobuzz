@@ -5,6 +5,7 @@ import androidx.annotation.NonNull;
 import com.bylazar.configurables.annotations.Configurable;
 import com.pedropathing.localization.MotionState;
 import com.pedropathing.math.Pose;
+import com.pedropathing.math.Velocity;
 import com.qualcomm.robotcore.util.Range;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
@@ -19,12 +20,15 @@ public class Field {
     public static double NECTAR_RPM_ADDITION = 100; // add this many RPMs to auto RPM output
     public static double NECTAR_RPM_MULTIPLIER = 1; // multiply auto RPM output by this
 
+    // auto aim
+    public static double RELEASE_DELAY_SEC = 0.08; // TODO: tune. time from calculating to the ball leaving the robot
+    public static double POLLEN_FLIGHT_BASE_SEC = 0.3; // TODO: measure. flight time = base + perInch * distance
+    public static double POLLEN_FLIGHT_SEC_PER_INCH = 0;
+    public static double NECTAR_FLIGHT_BASE_SEC = 0.3; // TODO: measure
+    public static double NECTAR_FLIGHT_SEC_PER_INCH = 0;
     public static double DX_SWITCHOFF = 20;
-
-    public static double AUDIENCE_Y = 64;
-
-    public static double SCORING_Y = 80;
-    public static double AUTO_RPM_SWITCHOFF_ANGLE = 0.965251;
+    public static double AUDIENCE_Y = 50;
+    public static double SCORING_Y = 94;
 
     // from Onshape 12-8-2026
     public static double POLLEN_OFFSET = 3.714;
@@ -38,21 +42,28 @@ public class Field {
         this.isBlueTeam = isBlueTeam;
     }
 
-    // TODO: add fixed lookahead based off of velocity
     public ScoringData getScoringData(MotionState robotState) {
-        Pose robotPose = robotState.pose();
-        Pose pollenShooterPose = getPollenShooterPose(robotPose);
-        Pose nectarShooterPose = getNectarShooterPose(robotPose);
-        boolean isAudienceUp = (robotPose.y() < 72);
-        Goal target = getGoal(isAudienceUp);
+        Pose pose = robotState.pose();
+        Velocity velocity = robotState.velocity();
 
+        // where the robot will really be when the ball leaves
+        Pose releasePose = new Pose(
+                pose.x() + velocity.vx * RELEASE_DELAY_SEC,
+                pose.y() + velocity.vy * RELEASE_DELAY_SEC,
+                pose.heading() + velocity.omega * RELEASE_DELAY_SEC);
+
+        Goal target = getGoal(releasePose.y() < 72);
         Pose leftPost = target.getLeftPose();
         Pose rightPost = target.getRightPose();
-
-        double leftPostHeading = headingBetweenPoses(leftPost, robotPose);
-        double rightPostHeading = headingBetweenPoses(rightPost, robotPose);
-
         Pose centerPost = target.getCenterPose();
+
+        // shift by flight time, because the ball keeps the robot's velocity in the air
+        Pose pollenShooterPose = compensateForMotion(
+                getPollenShooterPose(releasePose), releasePose, velocity, centerPost,
+                POLLEN_FLIGHT_BASE_SEC, POLLEN_FLIGHT_SEC_PER_INCH);
+        Pose nectarShooterPose = compensateForMotion(
+                getNectarShooterPose(releasePose), releasePose, velocity, centerPost,
+                NECTAR_FLIGHT_BASE_SEC, NECTAR_FLIGHT_SEC_PER_INCH);
 
         double pollenAngle = findIdealHeading(pollenShooterPose, leftPost, rightPost);
         double nectarAngle = findIdealHeading(nectarShooterPose, leftPost, rightPost);
@@ -63,9 +74,28 @@ public class Field {
         double pollenIdealRPM = getPollenRPM(pollenShooterPose, centerPost);
         double nectarIdealRPM = getNectarRPM(nectarShooterPose, centerPost);
 
-        double turretAngle = AngleUnit.normalizeRadians(pollenAngle - robotPose.heading()); // account for robot heading
+        double turretAngle = AngleUnit.normalizeRadians(pollenAngle - releasePose.heading()); // account for robot heading
 
         return new ScoringData(pollenDGoal, nectarDGoal, nectarAngle, turretAngle, pollenIdealRPM, nectarIdealRPM);
+    }
+
+    // return the spot to aim from if the robot was static there
+    // we don't predict heading because that cannot be changed after the ball is shot
+    private Pose compensateForMotion(Pose shooter, Pose robot, Velocity velocity, Pose goal,
+                                     double flightBase, double flightPerInch) {
+        // the shooter is off-center, so spinning the robot also moves it
+        double shooterVx = velocity.vx - velocity.omega * (shooter.y() - robot.y());
+        double shooterVy = velocity.vy + velocity.omega * (shooter.x() - robot.x());
+
+        Pose virtual = shooter;
+        // flight time depends on distance and distance depends on flight time, so repeat until it settles
+        for (int i = 0; i < 5; i++) {
+            double flightTime = flightBase + flightPerInch * virtual.distance(goal);
+            virtual = new Pose(
+                    shooter.x() + shooterVx * flightTime,
+                    shooter.y() + shooterVy * flightTime);
+        }
+        return virtual;
     }
 
     private Pose getPollenShooterPose(Pose robotPose) {
