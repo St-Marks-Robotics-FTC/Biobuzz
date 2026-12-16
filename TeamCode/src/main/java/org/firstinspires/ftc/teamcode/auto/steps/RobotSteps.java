@@ -122,18 +122,16 @@ public final class RobotSteps {
 
         @Override public boolean update() {
             if (!launched) {
-                if (!ctx.areFlywheelsWithinMargin()) return false; // never feed balls below speed
+                if (!ctx.isFlywheelWithinMargin()) return false; // never feed balls below speed
                 ctx.robot.pollenLaunch.startLaunch();
-                ctx.robot.nectarLaunch.startLaunch();
                 launched = true;
                 return false;
             }
-            return !ctx.robot.pollenLaunch.isLaunching() && !ctx.robot.nectarLaunch.isLaunching();
+            return !ctx.robot.pollenLaunch.isLaunching();
         }
 
         @Override public void cancel() {
             ctx.robot.pollenLaunch.stopLaunch();
-            ctx.robot.nectarLaunch.stopLaunch();
         }
     }
 }

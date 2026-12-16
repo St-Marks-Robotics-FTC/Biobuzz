@@ -137,7 +137,7 @@ public abstract class AutoOpMode extends OpMode {
             telemetryM.addLine("INIT COMPLETE: READY TO START");
             telemetryM.debug("Init time (millis): " + loopTimer.get(TimeUnit.SECONDS));
         } else {
-            if (ctx.flywheelsOn() && !ctx.areFlywheelsWithinMargin()) telemetryM.debug("WARNING: FLYWHEEL OUT OF MARGIN");
+            if (ctx.flywheelsOn() && !ctx.isFlywheelWithinMargin()) telemetryM.debug("WARNING: FLYWHEEL OUT OF MARGIN");
         }
         Pose pose = follower.pose(); // read once; each call may allocate
         telemetryM.debug("Step: " + sequencer.currentName());
