@@ -133,21 +133,22 @@ the **start** button toggles between robot/field centric control
 
 ## bumpers
 
-- **left bumper**: auto turn
-- **right bumper**: shoot all balls
+- **left bumper**: hold to shoot nectar (subsys must be on)
+- **right bumper**: hold to shoot pollen
 
 ## triggers
 
-- **left trigger**: slow mode
+- **left trigger**: hold for auto aim 
+  - you can auto aim still moving
 - **right trigger**: hold to lower flower mechanism
 
 ## buttons
 
 ### face buttons
 - **A**: toggle intake
-- **B**: toggle flywheel power
+- **B**: toggle nectar subsys
 - **X**: toggle intake reverse
-- **Y**: toggle auto RPM
+- **Y**: toggle auto/manual RPM
 
 ### d-pad
 - **up**: increment flywheel RPM
@@ -174,6 +175,9 @@ the **start** button toggles between robot/field centric control
 ## Tuner
 
 - `FlywheelTuner`: tune flywheel PIDF
+- `HandoffReset`: reset `HandoffState`
+  - use this when you want to be able to start the robot in the middle of the field after running an auto
+- `SensorTuner`: display info from all digital and color sensors
 - `ServoTuner`: tune servo positions
 - `VisionTuner`: tune vision
 

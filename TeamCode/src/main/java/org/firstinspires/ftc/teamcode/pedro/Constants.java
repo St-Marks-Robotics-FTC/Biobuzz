@@ -47,7 +47,6 @@ public class Constants {
             }
     );
 
-    // tuned 10-04-2026
     public static PinpointConfig localizerConfig = new PinpointConfig(c -> {
         c.name.set("odo");
         c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
@@ -59,6 +58,7 @@ public class Constants {
         c.offsetUnits.set(DistanceUnit.INCH);
     });
 
+    // TODO: tune this for new bot
     // tuned 11-21-2026
     public static ForesightConfig foresightConfig = new ForesightConfig(
             c -> {

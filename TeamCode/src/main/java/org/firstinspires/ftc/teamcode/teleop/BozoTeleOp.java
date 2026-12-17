@@ -26,8 +26,8 @@ public abstract class BozoTeleOp extends OpMode {
 
     public static boolean IS_DEBUGGING = false;
     public static double TURN_RATE_MULTIPLIER = -0.75; // reduce turn speed in TeleOp to 75%
-    public static double MANUAL_STARTING_RPM = 3049;
-    public static double ADJUST_RPM = 49;
+    public static double MANUAL_STARTING_RPM = 3050;
+    public static double ADJUST_RPM = 50;
     public static double ROBOT_WIDTH_TO_CENTER = 6.72;
     public static double ROBOT_LENGTH_TO_CENTER  = 6.754;
 
@@ -109,14 +109,12 @@ public abstract class BozoTeleOp extends OpMode {
     private void handleDrive() {
         if (gamepad1.startWasPressed()) isRobotCentric = !isRobotCentric;
 
-        double slowModeMultiplier = Range.scale(gamepad1.left_trigger, 0, 1, 1, 0.5);
-
         if (!isHolding) {
-            double forward = -gamepad1.left_stick_y * slowModeMultiplier;
-            double strafe = -gamepad1.left_stick_x * slowModeMultiplier;
-            double turn = gamepad1.right_stick_x * TURN_RATE_MULTIPLIER * slowModeMultiplier; // reduce speed by our turn rate
+            double forward = -gamepad1.left_stick_y;
+            double strafe = -gamepad1.left_stick_x;
+            double turn = gamepad1.right_stick_x * TURN_RATE_MULTIPLIER; // reduce our turn rate slightly to make it easier to drive
 
-            if (gamepad1.left_bumper) {
+            if (gamepad1.left_trigger_pressed) {
                 // auto aim without hold
                 long nanoTime = System.nanoTime();
                 double deltaTime = 0;
@@ -232,33 +230,22 @@ public abstract class BozoTeleOp extends OpMode {
     private void handleShoot() {
         if (gamepad1.rightBumperWasPressed()) {
             robot.pollenLaunch.startLaunch();
-            // they got rid of follower.turnTo() so we have to make it ourselves
-            //startHold(new Pose(follower.pose().x(), follower.pose().y(), lastScoringData.goalAngle()));
         }
         if (gamepad1.rightBumperWasReleased()) {
             robot.pollenLaunch.stopLaunch();
-            //endHold();
         }
-        // driver holds left bumper until they want to shoot
-        if (gamepad1.leftBumperWasReleased()) {
-            robot.nectarLaunch.startLaunch();
-            endHold();
+        // only allow shooting of nectar if the subsystem is enabled
+        if (!robot.nectarLaunch.isDisabled()) {
+            if (gamepad1.rightBumperWasPressed()) {
+                robot.nectarLaunch.startLaunch();
+                startHold(follower.pose().withHeading(lastScoringData.nectarAngle()));
+            }
+            if (gamepad1.leftBumperWasReleased()) {
+                robot.nectarLaunch.stopLaunch();
+                endHold();
+            }
         }
     }
-    /*
-    private void handleLight(int ballCount) {
-        if (ballCount >= 4) robot.light.blue(); // we're full
-        else if (robot.pollenLaunch.turret.canReach() && lastScoringData.canScore()) robot.light.green();
-        else if (lastScoringData.canScore()) {
-            if (robot.pollenLaunch.turret.canReach()) robot.light.green();
-            //else robot.light.orange(); // within range but turret can't reach
-        }
-        else if (robot.pollenLaunch.isLaunching() || robot.nectarLaunch.isLaunching()) robot.light.white();
-        else if (robot.pollenLaunch.intake.isReverse() || robot.nectarLaunch.intake.isReverse()) robot.light.yellow();
-        else if (isManualRPM) robot.light.violet();
-        else robot.light.red();
-    }
-    */
 
     private void handleLight(int ballCount) {
         switch (ballCount) {
@@ -299,17 +286,17 @@ public abstract class BozoTeleOp extends OpMode {
         if (gamepad1.left_stick_button && gamepad1.right_stick_button) IS_DEBUGGING= !IS_DEBUGGING;
 
         // always output these to telemetry
-        telemetryM.addData("desired RPM", robot.pollenLaunch.flywheel.getLastSetRPM());
-        //telemetryM.addData("pollen intake current", robot.pollenLaunch.intake.getCurrent());
+        telemetryM.addData("pollen desired RPM", robot.pollenLaunch.flywheel.getLastSetRPM());
         telemetryM.addData("nectar desired RPM", robot.nectarLaunch.flywheel.getLastSetRPM());
+        telemetryM.addData("pollen RPM", robot.pollenLaunch.flywheel.getRPM());
         telemetryM.addData("nectar RPM", robot.nectarLaunch.flywheel.getRPM());
-        telemetryM.addData("nectar flywheel pwr", robot.nectarLaunch.flywheel.getPower());
         telemetryM.addData("I/O cycle (ms)", io.lastCycleMillis());
 
         // only output debug values if we're debugging - these kill our loop times
         if (IS_DEBUGGING) {
+            telemetryM.addData("nectar flywheel pwr", robot.nectarLaunch.flywheel.getPower());
+            telemetryM.addData("pollen intake current", robot.pollenLaunch.intake.getCurrent());
             // flywheel
-            telemetryM.addData("current RPM", robot.pollenLaunch.flywheel.getRPM());
             telemetryM.addData("pollen flywheel pwr", robot.pollenLaunch.flywheel.getPower());
 
             // odo
@@ -326,7 +313,7 @@ public abstract class BozoTeleOp extends OpMode {
             }
 
             // I/O thread
-            telemetryM.addLine(io.status());
+            //telemetryM.addLine(io.status());
         }
 
         telemetryM.update(telemetry);
