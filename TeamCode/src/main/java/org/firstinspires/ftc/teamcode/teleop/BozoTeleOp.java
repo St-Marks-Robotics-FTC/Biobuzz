@@ -25,7 +25,7 @@ public abstract class BozoTeleOp extends OpMode {
     /** configurables **/
 
     public static boolean IS_DEBUGGING = false;
-    public static double TURN_RATE_MULTIPLIER = -1.75; // reduce turn speed in TeleOp to 75%
+    public static double TURN_RATE_MULTIPLIER = -0.75; // reduce turn speed in TeleOp to 75%
     public static double MANUAL_STARTING_RPM = 3049;
     public static double ADJUST_RPM = 49;
     public static double ROBOT_WIDTH_TO_CENTER = 6.72;
