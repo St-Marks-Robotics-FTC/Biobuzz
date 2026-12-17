@@ -109,10 +109,9 @@ public abstract class AutoOpMode extends OpMode {
         if (BozoAuto.IS_DEBUGGING) {
             sendTelemetry(false);
         }
-        telemetryM.addData("loop time (millis)", loopTimer.get(TimeUnit.MILLISECONDS));
+
         telemetryM.addData("I/O cycle (ms)", io.lastCycleMillis());
         telemetryM.addData("pollen RPM", robot.pollenLaunch.flywheel.getRPM());
-        telemetryM.addData("nectar RPM", robot.nectarLaunch.flywheel.getRPM());
         telemetryM.update(telemetry);
     }
 
